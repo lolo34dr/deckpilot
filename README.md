@@ -29,8 +29,6 @@
   <a href="docs/i18n/README.fr.md">🇫🇷 Français</a>
 </p>
 
-![Lines of Code: 26747 · Lines of Comments: 758 · Repo Size: 6.4 MiB · Release Downloads: 1043](repo-metrics.svg)
-
 [Releases](https://github.com/lolo34dr/deckpilot/releases)
 
 ---
