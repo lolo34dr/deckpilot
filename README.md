@@ -29,9 +29,9 @@
   <a href="docs/i18n/README.fr.md">🇫🇷 Français</a>
 </p>
 
-![Coding Time: not tracked · Lines of Code: 26747 · Lines of Comments: 758 · Repo Size: 6.4 MiB · Views: GitHub Traffic · Release Downloads: 1043](repo-metrics.svg)
+![Lines of Code: 26747 · Lines of Comments: 758 · Repo Size: 6.4 MiB · Release Downloads: 1043](repo-metrics.svg)
 
-[GitHub Traffic](https://github.com/lolo34dr/deckpilot/graphs/traffic) · [Releases](https://github.com/lolo34dr/deckpilot/releases)
+[Releases](https://github.com/lolo34dr/deckpilot/releases)
 
 <sub>Snapshot: 2026-12-01 · Source lines counted with cloc, excluding common dependency and build directories. Downloads count GitHub release assets.</sub>
 
