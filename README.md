@@ -33,8 +33,6 @@
 
 [Releases](https://github.com/lolo34dr/deckpilot/releases)
 
-<sub>Snapshot: 2026-12-01 · Source lines counted with cloc, excluding common dependency and build directories. Downloads count GitHub release assets.</sub>
-
 ---
 
 ## Why I made it
