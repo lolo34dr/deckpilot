@@ -7,26 +7,32 @@
 
 J’ai créé DeckPilot pour configurer mon macropad DIY dans Windows sans figer chaque touche sur une seule application. Je choisis l’action, je la garde dans un profil, puis je peux la changer depuis le macropad.
 
-DeckPilot fonctionne avec les cartes Arduino Leonardo ou Pro Micro compatibles qui envoient les touches **F13–F24**. Avec le firmware **1.2.0**, deux macropads peuvent avoir des profils indépendants. L’interface de l’application est actuellement en français.
+DeckPilot fonctionne avec les cartes Arduino Leonardo ou Pro Micro compatibles qui envoient les touches **F13–F24**. Le firmware **1.2.0** prend en charge jusqu’à deux macropads, chacun avec son propre profil. L’interface de l’application est actuellement en français.
 
 ## Démarrage rapide
 
 1. Télécharge et lance **[DeckPilot-Setup.exe](https://github.com/lolo34dr/deckpilot/releases/latest/download/DeckPilot-Setup.exe)**. Le runtime .NET est inclus.
-2. Branche le macropad, démarre DeckPilot et ouvre **Macropads**.
-3. Choisis l’appareil, clique sur une touche puis sélectionne une action. Si l’ordre à l’écran ne correspond pas aux boutons, lance **Calibrer les touches**.
+2. Branche le macropad, démarre DeckPilot et ouvre **Macropads**. Chaque appareil connecté a sa propre carte sur cette page.
+3. Clique sur une touche de la carte à configurer, puis choisis une action dans la bibliothèque à côté. Avec deux appareils, tu peux choisir une touche sur l’une ou l’autre carte ; leurs profils restent indépendants. Si l’ordre à l’écran ne correspond pas aux boutons, lance **Calibrer les touches**.
 4. Avec le firmware 1.2.0, la première action assignée active le mode DeckPilot pour cet appareil. Les touches non configurées n’envoient alors plus F13–F24 ; repasse en mode clavier pour les utiliser directement.
 
-## À quoi ressemble la configuration
+## Les macropads et leurs actions sur une seule page
 
-J’ai capturé ces écrans sous Windows pendant les essais de la bêta 2.4.9. Les ports COM et les touches vides viennent de cette configuration de test.
+Dans **Macropads**, je vois chaque appareil connecté, son profil et ses douze touches. Je sélectionne une touche et je lui attribue une action depuis la bibliothèque sur la même page. Les réglages restent associés à la carte de l’appareil, et la mise en page s’empile dans les fenêtres étroites.
 
-![Configuration de DeckPilot avec un macropad](../media/macropad-one.png)
+Les captures ci-dessous viennent de la **bêta 2.4.9**, avant la réunion de cette page dans la version 2.4.10. Je les garde comme exemples historiques ; l’interface actuelle est différente.
 
 <details>
-<summary>Voir la disposition pour deux macropads</summary>
+<summary>Anciennes captures de la bêta 2.4.9</summary>
 
-![Configuration de DeckPilot avec deux macropads](../media/macropad-two.png)
+![Ancienne disposition de DeckPilot avec un macropad](../media/macropad-one.png)
+
+![Ancienne disposition de DeckPilot avec deux macropads](../media/macropad-two.png)
 </details>
+
+## Notes de version dans l’application
+
+Depuis la version **2.4.10**, les notes de version sont intégrées à DeckPilot. Elles apparaissent au premier lancement de la version mise à jour et peuvent être rouvertes avec **Nouveautés**. L’historique complet et les téléchargements restent sur [GitHub Releases](https://github.com/lolo34dr/deckpilot/releases).
 
 ## Audio et préparation du matériel
 
