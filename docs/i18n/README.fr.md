@@ -20,14 +20,12 @@ DeckPilot fonctionne avec les cartes Arduino Leonardo ou Pro Micro compatibles q
 
 Dans **Macropads**, je vois chaque appareil connecté, son profil et ses douze touches. Je sélectionne une touche et je lui attribue une action depuis la bibliothèque sur la même page. Les réglages restent associés à la carte de l’appareil, et la mise en page s’empile dans les fenêtres étroites.
 
-Les captures ci-dessous viennent de la **bêta 2.4.9**, avant la réunion de cette page dans la version 2.4.10. Je les garde comme exemples historiques ; l’interface actuelle est différente.
+Ces captures ont été faites sous Windows avec la **version de test 2.4.10**. L’état des appareils, les ports COM et les touches sont simulés ; aucun macropad physique n’est représenté.
 
 <details>
-<summary>Anciennes captures de la bêta 2.4.9</summary>
+<summary>Voir la disposition avec deux macropads</summary>
 
-![Ancienne disposition de DeckPilot avec un macropad](../media/macropad-one.png)
-
-![Ancienne disposition de DeckPilot avec deux macropads](../media/macropad-two.png)
+![Configuration DeckPilot avec deux macropads](../media/macropad-two.png)
 </details>
 
 ## Notes de version dans l’application

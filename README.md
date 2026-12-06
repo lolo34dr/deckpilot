@@ -50,14 +50,14 @@ It works with compatible Arduino Leonardo or Pro Micro boards that send **F13–
 
 In **Macropads**, I can see each connected device, its profile and all twelve keys. I select a key and assign its action from the library on the same page. Settings for a device stay with its card, and the layout stacks on narrow windows.
 
-The screenshots below were captured from the **2.4.9 beta**, before this page was consolidated for 2.4.10. I have kept them as historical examples; the current interface looks different.
+These Windows captures are from the **2.4.10 test build**. Device status, COM ports and key assignments are simulated; no physical macropad is shown.
+
+![DeckPilot configuration page with one macropad](docs/media/macropad-one.png)
 
 <details>
-<summary>Historical screenshots from the 2.4.9 beta</summary>
+<summary>See the layout with two macropads</summary>
 
-![Previous DeckPilot layout with one macropad](docs/media/macropad-one.png)
-
-![Previous DeckPilot layout with two macropads](docs/media/macropad-two.png)
+![DeckPilot configuration page with two macropads](docs/media/macropad-two.png)
 </details>
 
 ## Release notes in the app
