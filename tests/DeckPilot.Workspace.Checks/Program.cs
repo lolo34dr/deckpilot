@@ -15,6 +15,17 @@ internal static class Program
     [STAThread]
     private static void Main(string[] args)
     {
+        try { Run(args); }
+        catch (Exception error)
+        {
+            string message = error.ToString().Replace("%", "%25").Replace("\r", "%0D").Replace("\n", "%0A");
+            Console.Error.WriteLine("::error title=Macropad workspace::" + message);
+            Environment.ExitCode = 1;
+        }
+    }
+
+    private static void Run(string[] args)
+    {
         string? capturePrefix = CapturePrefix(args);
         var directory = Directory.CreateTempSubdirectory("deckpilot-workspace-");
         try
