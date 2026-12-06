@@ -339,6 +339,7 @@ try {
     $monitor.Toggle()
     Wait-Until { (Read-SharedJson $settingsPath).Soundboard.MonitorEnabled -eq $false }
     $soundSection.Collapse()
+    Select-ControlPanel $root 'ActionsTab'
     $script:phase = 'test collapsed advanced settings and offline action feedback'
     # Windows PowerShell 5.1 does not assume UTF-8 for scripts without a BOM.
     $sentStatus = "Action envoy$([char]0xE9)e"
