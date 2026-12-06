@@ -24,22 +24,7 @@ public partial class MainWindow
         for (int i = 0; i < deckButtons.Count; i++)
         {
             int index = i;
-            var menu = new ContextMenu();
-            var copy = KeyMenuItem("Copier la touche", "Ctrl+C", "CopyDeckKey", () => CopyDeckKey(false));
-            var cut = KeyMenuItem("Couper la touche", "Ctrl+X", "CutDeckKey", () => CopyDeckKey(true));
-            var paste = KeyMenuItem("Coller la touche", "Ctrl+V", "PasteDeckKey", PasteDeckKey);
-            var clear = KeyMenuItem("Réinitialiser la touche", "Suppr", "ResetDeckKey", ResetDeckKey);
-            menu.Items.Add(copy); menu.Items.Add(cut); menu.Items.Add(paste);
-            menu.Items.Add(new Separator()); menu.Items.Add(clear);
-            deckButtons[i].ContextMenu = menu;
-            deckButtons[i].ContextMenuOpening += (_, e) =>
-            {
-                if (calibrating || firmwareOpen || !SaveEditor()) { e.Handled = true; return; }
-                CancelShortcutRecording();
-                selected = index; editingLong = false; LoadEditor();
-                paste.IsEnabled = copiedKey != null;
-                clear.IsEnabled = cut.IsEnabled = !EditorProfile.Buttons[index].Equals(new ButtonAction());
-            };
+            WireKeyContextMenu(deckButtons[i], index, () => SelectEditorKey(index));
         }
         PreviewKeyDown += ProductivityKeyDown;
         Deactivated += (_, _) => CancelShortcutRecording();
@@ -60,6 +45,33 @@ public partial class MainWindow
         return item;
     }
 
+    private void WireKeyContextMenu(DeckKeyButton key, int index, Func<bool> selectKey)
+    {
+        var menu = new ContextMenu();
+        var copy = KeyMenuItem("Copier la touche", "Ctrl+C", "CopyDeckKey", () => CopyDeckKey(false));
+        var cut = KeyMenuItem("Couper la touche", "Ctrl+X", "CutDeckKey", () => CopyDeckKey(true));
+        var paste = KeyMenuItem("Coller la touche", "Ctrl+V", "PasteDeckKey", PasteDeckKey);
+        var clear = KeyMenuItem("Réinitialiser la touche", "Suppr", "ResetDeckKey", ResetDeckKey);
+        menu.Items.Add(copy); menu.Items.Add(cut); menu.Items.Add(paste);
+        menu.Items.Add(new Separator()); menu.Items.Add(clear);
+        key.ContextMenu = menu;
+        key.ContextMenuOpening += (_, e) =>
+        {
+            if (!key.IsEnabled || calibrating || firmwareOpen || !selectKey()) { e.Handled = true; return; }
+            paste.IsEnabled = copiedKey != null;
+            clear.IsEnabled = cut.IsEnabled = !EditorProfile.Buttons[index].Equals(new ButtonAction());
+        };
+    }
+
+    private bool SelectEditorKey(int index)
+    {
+        if (!SaveEditor()) return false;
+        selected = index;
+        editingLong = false;
+        LoadEditor();
+        return true;
+    }
+
     private void ProductivityKeyDown(object sender, KeyEventArgs e)
     {
         if (shortcutRecording)
@@ -74,14 +86,15 @@ public partial class MainWindow
         }
         // A focused text field, picker or menu keeps its ordinary edit shortcuts.
         int index = deckButtons.FindIndex(key => key.IsKeyboardFocusWithin);
+        var card = index < 0 ? boardCards.Values.FirstOrDefault(item => item.IsKeyboardFocusWithin) : null;
+        if (card != null) index = card.FocusedKeyIndex;
         if (index < 0) return;
         bool copy = Keyboard.Modifiers == ModifierKeys.Control && e.Key is Key.C or Key.X;
         bool paste = Keyboard.Modifiers == ModifierKeys.Control && e.Key == Key.V;
         bool clear = Keyboard.Modifiers == ModifierKeys.None && e.Key == Key.Delete;
         if (!copy && !paste && !clear) return;
         e.Handled = true;
-        if (!SaveEditor()) return;
-        selected = index; editingLong = false; LoadEditor();
+        if (!(card == null ? SelectEditorKey(index) : SelectBoardKey(card.Board, index))) return;
         if (copy) CopyDeckKey(e.Key == Key.X);
         else if (paste) PasteDeckKey();
         else ResetDeckKey();

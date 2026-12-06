@@ -87,7 +87,6 @@ def repair_markdown(source,language):
         for index in range(0,len(pieces),2):
             text=clean_prose(pieces[index],language)
             text=re.sub(r'\*\*(.*?)\*\*',lambda m:'**'+m[1].strip()+'**',text)
-            text=re.sub(r'(?<=\*\*)[^*\n\\]+\\DeckPilot(?=\*\*)',lambda m:'Program Files\\DeckPilot',text)
             pieces[index]=text
         line=''.join(pieces)
         line=re.sub(r'^(#{1,6})[ \t]+',r'\1 ',line)

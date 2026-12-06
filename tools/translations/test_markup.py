@@ -1,5 +1,5 @@
 import unittest
-from translate import Engine, MARKER, clean_prose, release_body, release_notes_for_tag
+from translate import Engine, MARKER, clean_prose, release_body, release_notes_for_tag, repair_markdown
 
 class FakeEngine(Engine):
     def __init__(self):
@@ -39,10 +39,14 @@ class DocumentationTests(unittest.TestCase):
         short=release_body('v2.1.7','English notes',{'fr':'Notes françaises'},1000)
         self.assertIn('<summary>fr</summary>',short)
         self.assertIn('Notes françaises',short)
-        long=release_body('v2.1.7','English notes',{'fr':'F'*800},1000)
+        long=release_body('v2.1.7','English notes',{'fr':'F'*1200},1000)
         self.assertIn(MARKER,long)
         self.assertIn('docs/releases/v2.1.7/README.fr.md',long)
-        self.assertNotIn('F'*800,long)
+        self.assertNotIn('F'*1200,long)
+
+    def test_repair_keeps_paths_for_both_application_data_and_installation(self):
+        source = r'Les profils sont dans **%APPDATA%\DeckPilot**. Installer dans **Program Files\DeckPilot**.' + '\n'
+        self.assertEqual(repair_markdown(source, 'fr'), source)
 
     def test_device_names_and_ui_labels_are_preserved(self):
         class DestructiveEngine(FakeEngine):

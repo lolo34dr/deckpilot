@@ -11,46 +11,31 @@ public partial class MainWindow
 
     private void ConfigurationWorkspaceSizeChanged(object sender, SizeChangedEventArgs e)
     {
-        bool compact = e.NewSize.Width < 1008;
+        bool compact = e.NewSize.Width < 980;
         if (compactConfiguration == compact) return;
         compactConfiguration = compact;
-        UpdateBoardWorkspace();
+        UpdateConfigurationLayout();
     }
 
-    private void ConfigurationTabChanged(object sender, SelectionChangedEventArgs e)
+    private void UpdateConfigurationLayout()
     {
-        if (e.Source != ControlTabs) return;
-        UpdateBoardWorkspace();
-        if (ControlTabs.SelectedItem == DeviceTab) RefreshBoardCards();
-    }
-
-    private void UpdateConfigurationLayout(bool overview)
-    {
-        bool stacked = compactConfiguration == true && !overview;
-        PanelWorkspaceColumn.Width = new GridLength(stacked || overview ? 0 : 440);
+        bool stacked = compactConfiguration == true;
+        PanelWorkspaceColumn.Width = new GridLength(stacked ? 0 : 360);
         ConfigurationSplitter.Visibility = stacked ? Visibility.Visible : Visibility.Collapsed;
         PanelWorkspaceRow.Height = new GridLength(stacked ? 8 : 0);
-        DeckWorkspaceRow.Height = new GridLength(stacked && ControlTabs.SelectedItem == ActionsTab ? 3 : 1, GridUnitType.Star);
+        DeckWorkspaceRow.Height = new GridLength(stacked ? 3 : 1, GridUnitType.Star);
         ConfigurationBottomRow.Height = stacked ? new GridLength(2, GridUnitType.Star) : new GridLength(0);
         Grid.SetColumnSpan(DeckEditorScroll, stacked ? 2 : 1);
-        Grid.SetRow(ConfigurationPanel, stacked ? 2 : 0);
-        Grid.SetColumn(ConfigurationPanel, stacked || overview ? 0 : 1);
-        Grid.SetColumnSpan(ConfigurationPanel, stacked || overview ? 2 : 1);
-        ConfigurationPanel.BorderThickness = overview ? new Thickness(0) : stacked ? new Thickness(0, 1, 0, 0) : new Thickness(1, 0, 0, 0);
-    }
-
-    private void ShowDeviceClick(object sender, RoutedEventArgs e)
-    {
-        if (!SaveEditor()) return;
-        ControlTabs.SelectedItem = DeviceTab;
-        DeviceScroll.ScrollToTop();
-        DeviceTab.Focus();
+        Grid.SetRow(ActionLibraryPanel, stacked ? 2 : 0);
+        Grid.SetColumn(ActionLibraryPanel, stacked ? 0 : 1);
+        Grid.SetColumnSpan(ActionLibraryPanel, stacked ? 2 : 1);
+        ActionLibraryPanel.BorderThickness = stacked ? new Thickness(0, 1, 0, 0) : new Thickness(1, 0, 0, 0);
     }
 
     private void ShowKeyEditorClick(object sender, RoutedEventArgs e)
     {
-        LabelEditor.BringIntoView();
-        LabelEditor.Focus();
+        EditorPanel.BringIntoView(new Rect(0, 0, EditorPanel.ActualWidth, Math.Min(120, EditorPanel.ActualHeight)));
+        SelectedTitle.Focus();
     }
 
     private void InitializeBuildMode()

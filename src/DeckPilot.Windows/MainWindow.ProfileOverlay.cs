@@ -42,6 +42,13 @@ public partial class MainWindow
             ? Visibility.Visible : Visibility.Collapsed;
     }
 
+    private void OpenProfileNotificationsClick(object sender, RoutedEventArgs e)
+    {
+        NotificationsExpander.IsExpanded = true;
+        NotificationsExpander.BringIntoView();
+        ProfileOverlayEnabledCheck.Focus();
+    }
+
     private void SaveProfileOverlayClick(object sender, RoutedEventArgs e)
     {
         if (ProfileOverlayPositionPicker.SelectedItem is not OverlayPositionChoice choice) return;
@@ -54,21 +61,23 @@ public partial class MainWindow
             YPercent = Math.Round(ProfileOverlayYSlider.Value, 1)
         };
         if (!Persist()) { settings.ProfileOverlay = previous; return; }
-        ShowProfileOverlay(EditorProfile.Name, preview: true);
-        StatusText.Text = "Notifications enregistrées · Aperçu affiché.";
+        if (ShowProfileOverlay(EditorProfile.Name, preview: true))
+            StatusText.Text = "Notifications enregistrées · Aperçu affiché.";
     }
 
-    private void ShowProfileOverlay(string profileName, bool preview = false)
+    private bool ShowProfileOverlay(string profileName, bool preview = false)
     {
-        if (!preview && !settings.ProfileOverlay.Enabled) return;
+        if (!preview && !settings.ProfileOverlay.Enabled) return false;
         try
         {
             profileOverlay ??= new ProfileOverlayWindow();
             profileOverlay.ShowProfile(profileName, settings.ProfileOverlay, settings.ReduceMotion);
+            return true;
         }
         catch (Exception ex)
         {
             ReportError("Notification de profil indisponible : " + ex.Message);
+            return false;
         }
     }
 

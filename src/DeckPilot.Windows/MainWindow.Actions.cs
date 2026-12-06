@@ -42,47 +42,54 @@ public partial class MainWindow
         for (int i = 0; i < deckButtons.Count; i++)
         {
             int index = i;
-            var key = deckButtons[i];
-            key.AllowDrop = true;
-            WireDragSource(key, () => SaveEditor() ? new(EditorProfile.Buttons[index].Copy(), EditorProfile.Id, index) : null);
-            key.DragOver += (_, e) =>
-            {
-                bool allowed = !calibrating && !firmwareOpen && CanDropAction(e.Data);
-                e.Effects = allowed ? e.Data.GetData(ActionDragFormat, false) is ActionDragPayload { Source: >= 0 } ? DragDropEffects.Move : DragDropEffects.Copy : DragDropEffects.None;
-                key.IsDropTarget = allowed; e.Handled = true;
-            };
-            key.DragLeave += (_, _) => key.IsDropTarget = false;
-            key.Drop += (_, e) =>
-            {
-                key.IsDropTarget = false; e.Handled = true;
-                if (calibrating || firmwareOpen) return;
-                try
-                {
-                    if (e.Data.GetData(ActionDragFormat, false) is ActionDragPayload payload)
-                    {
-                        if (!SaveEditor()) return;
-                        if (payload.Source >= 0)
-                        {
-                            if (payload.Profile != EditorProfile.Id || payload.Source >= 12 || payload.Source == index) return;
-                            var buttons = EditorProfile.Buttons;
-                            (buttons[index], buttons[payload.Source]) = (buttons[payload.Source], buttons[index]);
-                            if (!Persist())
-                            {
-                                (buttons[index], buttons[payload.Source]) = (buttons[payload.Source], buttons[index]);
-                                return;
-                            }
-                            ResetActionFeedback(payload.Source); ResetActionFeedback(index);
-                            editingLong = false; selected = index; LoadEditor();
-                            StatusText.Text = "Actions échangées · Le calibrage des touches ne change pas.";
-                        }
-                        else AssignAction(index, payload.Action);
-                    }
-                    else if (ExternalAction(e.Data) is { } action) AssignAction(index, action);
-                    else StatusText.Text = "Déposez une action, une application, un raccourci, un dossier ou une adresse https://.";
-                }
-                catch (Exception ex) { ReportError("Glisser-déposer : " + ex.Message); }
-            };
+            WireKeyDragDrop(deckButtons[i], index, () => EditorProfile.Id, () => SaveEditor());
         }
+    }
+
+    private void WireKeyDragDrop(DeckKeyButton key, int index, Func<Guid?> targetProfile, Func<bool> selectKey)
+    {
+        key.AllowDrop = true;
+        WireDragSource(key, () => selectKey() ? new(EditorProfile.Buttons[index].Copy(), EditorProfile.Id, index) : null);
+        key.DragOver += (_, e) =>
+        {
+            var payload = e.Data.GetData(ActionDragFormat, false) as ActionDragPayload;
+            bool allowed = key.IsEnabled && !calibrating && !firmwareOpen && CanDropAction(e.Data)
+                && (payload is not { Source: >= 0 } || payload.Profile == targetProfile());
+            e.Effects = allowed ? e.Data.GetData(ActionDragFormat, false) is ActionDragPayload { Source: >= 0 } ? DragDropEffects.Move : DragDropEffects.Copy : DragDropEffects.None;
+            key.IsDropTarget = allowed; e.Handled = true;
+        };
+        key.DragLeave += (_, _) => key.IsDropTarget = false;
+        key.Drop += (_, e) =>
+        {
+            key.IsDropTarget = false; e.Handled = true;
+            if (!key.IsEnabled || calibrating || firmwareOpen) return;
+            try
+            {
+                if (e.Data.GetData(ActionDragFormat, false) is ActionDragPayload payload)
+                {
+                    if (payload.Source >= 0 && (payload.Source == index || payload.Profile != targetProfile())) return;
+                    if (!selectKey()) return;
+                    if (payload.Source >= 0)
+                    {
+                        if (payload.Profile != EditorProfile.Id || payload.Source >= 12 || payload.Source == index) return;
+                        var buttons = EditorProfile.Buttons;
+                        (buttons[index], buttons[payload.Source]) = (buttons[payload.Source], buttons[index]);
+                        if (!Persist())
+                        {
+                            (buttons[index], buttons[payload.Source]) = (buttons[payload.Source], buttons[index]);
+                            return;
+                        }
+                        ResetActionFeedback(payload.Source); ResetActionFeedback(index);
+                        editingLong = false; selected = index; LoadEditor();
+                        StatusText.Text = "Actions échangées · Le calibrage des touches ne change pas.";
+                    }
+                    else AssignAction(index, payload.Action);
+                }
+                else if (ExternalAction(e.Data) is { } action && selectKey()) AssignAction(index, action);
+                else StatusText.Text = "Déposez une action, une application, un raccourci, un dossier ou une adresse https://.";
+            }
+            catch (Exception ex) { ReportError("Glisser-déposer : " + ex.Message); }
+        };
     }
     private void ResetActionFeedback(int index)
     {

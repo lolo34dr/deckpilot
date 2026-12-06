@@ -1,6 +1,10 @@
-DeckPilot 2.4.9 makes macropad setup easier to understand and use.
+DeckPilot 2.4.10 unifies macropad configuration and improves profile and audio reliability.
 
-- One connected macropad opens in a wider workspace with its device name, profile, connection state and twelve keys clearly separated. Two connected macropads appear side by side when the window has room.
-- A short guide explains how to choose a key and assign an action. The editor identifies the current device and key, with a direct route back to the macropad. The action library remains usable in narrow windows.
-- Firmware, mode and profile controls have clearer labels. Calibration is accessible in the device settings and directly on cards running in DeckPilot mode. The first key selection explains when that mode activates and what happens to unassigned F13–F24 keys.
-- Key accent colors now appear in the device overview. Opening a key that is already configured no longer rewrites the settings file unnecessarily. Firmware remains at 1.2.0.
+- One Macropads page displays connected devices alongside the action library. Select a key and configure it without switching pages. Each device retains its own profile, with responsive layouts and key clipboard and drag-and-drop support.
+- Release notes are bundled in the app, shown on the first visible launch of a version and available again through Nouveautés. Closing them records the version locally.
+- Device profile changes now display their overlay and update the editor. Keyboard profile changes keep independent device holds running. Unsupported legacy actions no longer block navigating away.
+- Headphone monitoring is directly available in Audio, supports the default Windows output and retries after reconnecting. Missing devices, zero volume and an inactive virtual microphone have explicit status messages.
+- Firmware identification distinguishes serial access errors from a silent original sketch. Failed identification blocks flashing. Atelier respects cancellation and avoids duplicate launches during updates.
+- Translation checks and Windows path preservation are corrected.
+
+Firmware remains at 1.2.0. Profiles and calibration are retained.

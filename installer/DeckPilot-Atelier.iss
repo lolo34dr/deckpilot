@@ -42,7 +42,7 @@ Name: "{autoprograms}\DeckPilot Atelier"; Filename: "{app}\DeckPilot.Factory.exe
 Name: "{autodesktop}\DeckPilot Atelier"; Filename: "{app}\DeckPilot.Factory.exe"; WorkingDir: "{app}"; IconFilename: "{app}\DeckPilot.Factory.ico"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\DeckPilot.Factory.exe"; Description: "Ouvrir DeckPilot Atelier"; Flags: postinstall nowait skipifsilent runasoriginaluser
+Filename: "{app}\DeckPilot.Factory.exe"; Description: "Ouvrir DeckPilot Atelier"; Flags: postinstall nowait skipifsilent runasoriginaluser; Check: not IsUpdate
 Filename: "{app}\DeckPilot.Factory.exe"; Flags: nowait runasoriginaluser; Check: IsUpdate
 
 [Code]

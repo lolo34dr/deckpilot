@@ -23,21 +23,9 @@
    </Border>
    <TextBlock x:Name="CardModeCompact" Visibility="Collapsed" TextWrapping="Wrap"
               Foreground="{DynamicResource MutedBrush}" FontSize="12" Margin="0,0,0,12"/>
-   <Grid x:Name="CardBody">
-    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition x:Name="GuideColumn" Width="0"/></Grid.ColumnDefinitions>
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition x:Name="GuideRow" Height="Auto"/></Grid.RowDefinitions>
-    <Border x:Name="KeysFrame" Background="#131218" BorderBrush="#373340" BorderThickness="1" CornerRadius="12" Padding="7">
-     <UniformGrid x:Name="CardKeys" Rows="3" Columns="4" MaxWidth="480"/>
-    </Border>
-    <Border x:Name="CardGuide" Grid.Row="1" Background="#23222B" BorderBrush="#484450" BorderThickness="1" CornerRadius="12" Padding="15" Margin="0,12,0,0">
-     <StackPanel>
-      <TextBlock Text="Configurer vos touches" FontSize="16" FontWeight="SemiBold" TextWrapping="Wrap"/>
-      <TextBlock Text="1  Cliquez sur la touche à personnaliser." TextWrapping="Wrap" Margin="0,14,0,9"/>
-      <TextBlock Text="2  Choisissez une action. Elle est enregistrée sur ce PC." TextWrapping="Wrap"/>
-      <TextBlock x:Name="CardModeHint" Margin="0,14,0,0" TextWrapping="Wrap" FontSize="12" Foreground="{DynamicResource MutedBrush}"/>
-     </StackPanel>
-    </Border>
-   </Grid>
+   <Border Background="#131218" BorderBrush="#373340" BorderThickness="1" CornerRadius="12" Padding="7">
+    <UniformGrid x:Name="CardKeys" Rows="3" Columns="4" MaxWidth="480"/>
+   </Border>
    <WrapPanel Margin="0,15,0,0">
     <Button x:Name="ConfigureButton" Click="ConfigureClick" Style="{StaticResource PrimaryButton}"
             MinHeight="42" Margin="0,6,8,0" Padding="14,8"/>

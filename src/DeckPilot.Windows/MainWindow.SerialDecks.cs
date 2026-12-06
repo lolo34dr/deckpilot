@@ -194,7 +194,32 @@ public partial class MainWindow
         if (loadingBoardBinding || loading || firmwareOpen || boardState?.Device is not { } device
             || BoardProfilePicker.SelectedItem is not Profile profile
             || !settings.BoardBindings.TryGetValue(device.DeviceId, out var binding) || profile.Id == binding.ProfileId) return;
-        SaveBoardBinding(device.DeviceId, binding with { ProfileId = profile.Id });
+        SwitchBoardProfile(device.DeviceId, profile);
+    }
+
+    private bool SwitchBoardProfile(string deviceId, Profile destination)
+    {
+        if (!settings.BoardBindings.TryGetValue(deviceId, out var binding)) return false;
+        if (binding.ProfileId == destination.Id) return true;
+
+        bool editingThisBoard = string.Equals(editingBoardId, deviceId, StringComparison.OrdinalIgnoreCase);
+        if (editingThisBoard && !SaveEditor())
+        {
+            ApplyBoardInputSettings();
+            return false;
+        }
+        if (!SaveBoardBinding(deviceId, binding with { ProfileId = destination.Id })) return false;
+
+        if (editingThisBoard)
+        {
+            editingProfileId = destination.Id;
+            editingLong = false;
+            RefreshProfiles();
+            LoadEditor();
+        }
+        StatusText.Text = "Profil du macropad · " + destination.Name;
+        ShowProfileOverlay(destination.Name);
+        return true;
     }
 
 }

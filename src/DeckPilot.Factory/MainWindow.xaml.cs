@@ -361,6 +361,7 @@ public partial class MainWindow : Window
                 try { info = await Task.Run(() => client.Connect(token), token); }
                 catch (IOException) when (attempt < 7) { await Task.Delay(400, token); }
             }
+            token.ThrowIfCancellationRequested();
             if (info == null) throw new IOException("Le macropad ne répond pas. Vérifie qu’il n’est pas ouvert dans DeckPilot ou un autre outil série.");
             testedFirmwareVersion = info.Firmware.Version;
             if (bundledManifest != null && Version.Parse(info.Firmware.Version) < Version.Parse(bundledManifest.Version))
@@ -381,8 +382,15 @@ public partial class MainWindow : Window
                 Dispatcher.BeginInvoke(() => { if (generation == testGeneration) ProcessMask(telemetry.Mask, receivedAt); });
             }, token), token);
         }
-        catch (OperationCanceledException) { }
-        catch (Exception ex) { Dispatcher.Invoke(() => { TestStatus.Text = "Connexion échouée : " + ex.Message; Activity.Text = "Aucune mesure en cours."; }); }
+        catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+        catch (Exception ex)
+        {
+            if (generation == testGeneration)
+            {
+                TestStatus.Text = "Connexion échouée : " + ex.Message;
+                Activity.Text = "Aucune mesure en cours.";
+            }
+        }
         finally
         {
             testBusy = checkingKeys = false;

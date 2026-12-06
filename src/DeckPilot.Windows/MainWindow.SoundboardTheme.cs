@@ -33,7 +33,7 @@ public partial class MainWindow
                         string? error = soundboard.ProcessEvents();
                         SoundboardStartButton.Content = soundboard.IsRunning ? "Arrêter le micro virtuel" : "Activer le micro virtuel";
                         if (error != null) SoundboardStatus.Text = "Audio interrompu : " + error;
-                        if (!string.IsNullOrWhiteSpace(soundboard.MonitorError)) SoundboardMonitorStatus.Text = soundboard.MonitorError;
+                        UpdateSoundboardMonitorStatus();
                         UpdateNoiseSuppressionStatus();
                         UpdateSoundboardPlaybackButtons();
                     }
@@ -55,6 +55,13 @@ public partial class MainWindow
     private readonly Dictionary<Guid, Button> soundPlaybackButtons = [];
     private readonly HashSet<string> retiredSoundPaths = new(StringComparer.OrdinalIgnoreCase);
     private AudioEndpoint? virtualCableInput;
+    private static readonly AudioEndpoint DefaultMonitorChoice = new("", "Sortie par défaut de Windows");
+    private AudioEndpoint[] monitorOutputs = [];
+    private string? defaultMonitorOutputId;
+    private AudioEndpoint? SelectedMonitorOutput => monitorOutputs.FirstOrDefault(output =>
+        string.Equals(output.Id, string.IsNullOrEmpty(settings.Soundboard.MonitorOutputId)
+            ? defaultMonitorOutputId : settings.Soundboard.MonitorOutputId, StringComparison.OrdinalIgnoreCase));
+    private bool monitorRefreshBusy;
     private void InitializeThemeAndSoundboard()
     {
         ThemeBackgroundInput.Text = settings.Theme.Background;
@@ -66,10 +73,22 @@ public partial class MainWindow
         SoundboardNoiseSuppressionCheck.IsChecked = settings.Soundboard.NoiseSuppressionEnabled;
         SoundboardNoiseSuppressionSlider.Value = settings.Soundboard.NoiseSuppressionStrengthPercent;
         SoundboardMonitorCheck.IsChecked = settings.Soundboard.MonitorEnabled;
+        SoundboardMonitorOutputPicker.ItemsSource = new[] { DefaultMonitorChoice };
+        if (settings.Soundboard.MonitorOutputId.Length == 0)
+            SoundboardMonitorOutputPicker.SelectedItem = DefaultMonitorChoice;
         SoundboardMonitorVolumeSlider.Value = settings.Soundboard.MonitorVolumePercent;
         UpdateNoiseSuppressionStatus();
         UpdateSoundboardMonitorStatus();
-        soundboardRetry.Tick += async (_, _) => await TryAutoStartSoundboardAsync();
+        soundboardRetry.Tick += async (_, _) =>
+        {
+            if (soundboard?.IsRunning == true && settings.Soundboard.MonitorEnabled && !monitorRefreshBusy)
+            {
+                monitorRefreshBusy = true;
+                try { await RefreshSoundboardDevicesAsync(updateStatus: false); }
+                finally { monitorRefreshBusy = false; }
+            }
+            else await TryAutoStartSoundboardAsync();
+        };
         monitorSaveTimer.Tick += (_, _) => { monitorSaveTimer.Stop(); SaveSoundboardSettings(); };
         noiseSuppressionSaveTimer.Tick += (_, _) => { noiseSuppressionSaveTimer.Stop(); SaveSoundboardSettings(); };
         Loaded += async (_, _) =>
@@ -184,29 +203,50 @@ public partial class MainWindow
         finally { if (!lifetime.IsCancellationRequested) SoundboardDeviceRefreshButton.IsEnabled = true; }
     }
 
-    private async Task RefreshSoundboardDevicesAsync(bool forceRefresh = false)
+    private async Task RefreshSoundboardDevicesAsync(bool forceRefresh = false, bool updateStatus = true)
     {
         try
         {
             var snapshot = await soundboardDeviceCache.GetAsync(lifetime.Token, forceRefresh);
             if (lifetime.IsCancellationRequested) return;
+            if (!string.IsNullOrWhiteSpace(snapshot.Error))
+            {
+                if (updateStatus) SoundboardStatus.Text = "Périphériques audio indisponibles : " + snapshot.Error;
+                return;
+            }
             virtualCableInput = snapshot.Outputs.FirstOrDefault(x => x.IsVirtualCable);
             var inputs = snapshot.Microphones.Where(x => !x.IsVirtualCable).ToArray();
-            var monitorOutputs = snapshot.Outputs.Where(x => !x.IsVirtualCable).ToArray();
+            monitorOutputs = snapshot.Outputs.Where(x => !x.IsVirtualCable).ToArray();
+            defaultMonitorOutputId = snapshot.DefaultOutputId;
+            var monitorChoices = new List<AudioEndpoint> { DefaultMonitorChoice };
+            monitorChoices.AddRange(monitorOutputs);
+            string savedOutputId = settings.Soundboard.MonitorOutputId;
+            var savedOutput = monitorChoices.FirstOrDefault(x => string.Equals(x.Id, savedOutputId, StringComparison.OrdinalIgnoreCase));
+            if (savedOutput == null)
+            {
+                savedOutput = new AudioEndpoint(savedOutputId, "Sortie enregistrée · indisponible");
+                monitorChoices.Add(savedOutput);
+            }
             soundboardRefreshing = true;
             try
             {
-                SoundboardMicrophonePicker.ItemsSource = inputs;
-                SoundboardMicrophonePicker.SelectedItem = inputs.FirstOrDefault(x => x.Id == settings.Soundboard.MicrophoneId);
-                SoundboardMonitorOutputPicker.ItemsSource = monitorOutputs;
-                SoundboardMonitorOutputPicker.SelectedItem = monitorOutputs.FirstOrDefault(x => x.Id == settings.Soundboard.MonitorOutputId);
+                if (SoundboardMicrophonePicker.ItemsSource is not IEnumerable<AudioEndpoint> currentInputs
+                    || !currentInputs.SequenceEqual(inputs))
+                {
+                    SoundboardMicrophonePicker.ItemsSource = inputs;
+                    SoundboardMicrophonePicker.SelectedItem = inputs.FirstOrDefault(x => x.Id == settings.Soundboard.MicrophoneId);
+                }
+                if (SoundboardMonitorOutputPicker.ItemsSource is not IEnumerable<AudioEndpoint> currentOutputs
+                    || !currentOutputs.SequenceEqual(monitorChoices))
+                {
+                    SoundboardMonitorOutputPicker.ItemsSource = monitorChoices;
+                    SoundboardMonitorOutputPicker.SelectedItem = savedOutput;
+                }
             }
             finally { soundboardRefreshing = false; }
-            UpdateSoundboardMonitorStatus();
             ApplySoundboardMonitorSettings();
-            if (!string.IsNullOrWhiteSpace(snapshot.Error))
-                SoundboardStatus.Text = "Périphériques audio indisponibles : " + snapshot.Error;
-            else if (virtualCableInput == null)
+            if (!updateStatus) return;
+            if (virtualCableInput == null)
                 SoundboardStatus.Text = "VB-CABLE n’est pas détecté. Installe le pilote depuis le site officiel, puis actualise les périphériques.";
             else if (!inputs.Any(x => x.Id == settings.Soundboard.MicrophoneId))
                 SoundboardStatus.Text = "VB-CABLE est prêt. Choisis ton microphone physique.";
@@ -255,7 +295,9 @@ public partial class MainWindow
     private bool soundboardAutoStartBusy;
     private async Task TryAutoStartSoundboardAsync()
     {
-        if (soundboardAutoStartBusy || loading || !IsOperational || lifetime.IsCancellationRequested || !settings.Soundboard.AutoStart || string.IsNullOrWhiteSpace(settings.Soundboard.MicrophoneId) || soundboard?.IsRunning == true) return;
+        if (soundboardAutoStartBusy || loading || !IsOperational || lifetime.IsCancellationRequested
+            || !settings.Soundboard.AutoStart || string.IsNullOrWhiteSpace(settings.Soundboard.MicrophoneId)
+            || soundboard?.IsRunning == true) return;
         soundboardAutoStartBusy = true;
         try
         {
@@ -283,12 +325,19 @@ public partial class MainWindow
         {
             soundboard?.Stop(); SoundboardStartButton.Content = "Activer le micro virtuel";
             SoundboardStatus.Text = "Micro virtuel arrêté · Démarrage automatique désactivé.";
+            UpdateSoundboardMonitorStatus();
             UpdateSoundboardPlaybackButtons();
         }
     }
     private async void ToggleSoundboardClick(object sender, RoutedEventArgs e)
     {
         bool enable = soundboard?.IsRunning != true;
+        if (enable && string.IsNullOrWhiteSpace(settings.Soundboard.MicrophoneId))
+        {
+            SoundboardStatus.Text = "Choisis ton microphone pour activer le micro virtuel.";
+            SoundboardMicrophonePicker.Focus();
+            return;
+        }
         if (SoundboardAutoStartCheck.IsChecked != enable) SoundboardAutoStartCheck.IsChecked = enable;
         else await TryAutoStartSoundboardAsync();
     }
@@ -359,8 +408,8 @@ public partial class MainWindow
     }
     private void SoundboardMonitorDeviceChanged(object sender, SelectionChangedEventArgs e)
     {
-        if (loading || soundboardRefreshing) return;
-        settings.Soundboard.MonitorOutputId = (SoundboardMonitorOutputPicker.SelectedItem as AudioEndpoint)?.Id ?? "";
+        if (loading || soundboardRefreshing || SoundboardMonitorOutputPicker.SelectedItem is not AudioEndpoint output) return;
+        settings.Soundboard.MonitorOutputId = output.Id;
         monitorSaveTimer.Stop(); SaveSoundboardSettings();
         UpdateSoundboardMonitorStatus();
         ApplySoundboardMonitorSettings();
@@ -376,27 +425,31 @@ public partial class MainWindow
     }
     private void UpdateSoundboardMonitorStatus()
     {
-        SoundboardMonitorStatus.Text = !settings.Soundboard.MonitorEnabled
-            ? "Retour coupé · Les sons restent envoyés au micro virtuel."
-            : string.IsNullOrWhiteSpace(settings.Soundboard.MonitorOutputId)
-                ? "Choisis le casque ou les haut-parleurs pour entendre les sons."
-                : SoundboardMonitorOutputPicker.SelectedItem is not AudioEndpoint
-                    ? "La sortie choisie est débranchée. Sélectionne un autre périphérique ou actualise."
-                    : "Seuls les sons du soundboard sont audibles ici ; ta voix reste dans le micro virtuel.";
+        var output = SelectedMonitorOutput;
+        SoundboardMonitorStatus.Text = (settings.Soundboard.MonitorEnabled, output) switch
+        {
+            (false, _) => "Écoute locale désactivée.",
+            (_, null) => "Sortie indisponible. Choisis une autre sortie ou reconnecte ton casque.",
+            _ when soundboard?.IsRunning != true => $"Sortie : {output.Name}. Active le micro virtuel pour jouer des sons.",
+            _ when soundboard.MonitorError is { Length: > 0 } error => error,
+            _ when settings.Soundboard.MonitorVolumePercent == 0 => $"Sortie : {output.Name} · volume à 0 %.",
+            _ when soundboard.IsMonitorRunning => $"Écoute prête sur {output.Name}.",
+            _ => "Écoute en attente. Vérifie la sortie audio sélectionnée."
+        };
     }
+
     private void ApplySoundboardMonitorSettings()
     {
-        if (soundboard == null) return;
-        string outputId = (SoundboardMonitorOutputPicker.SelectedItem as AudioEndpoint)?.Id ?? "";
-        bool enabled = settings.Soundboard.MonitorEnabled && outputId.Length > 0;
         try
         {
-            soundboard.ConfigureMonitor(enabled, outputId, settings.Soundboard.MonitorVolumePercent);
+            string? outputId = SelectedMonitorOutput?.Id;
+            soundboard?.ConfigureMonitor(settings.Soundboard.MonitorEnabled && outputId != null,
+                outputId ?? "", settings.Soundboard.MonitorVolumePercent);
             UpdateSoundboardMonitorStatus();
-            if (!string.IsNullOrWhiteSpace(soundboard.MonitorError)) SoundboardMonitorStatus.Text = soundboard.MonitorError;
         }
         catch (Exception ex) { SoundboardMonitorStatus.Text = "Retour des sons indisponible : " + ex.Message; }
     }
+
     private async void AddSoundClipClick(object sender, RoutedEventArgs e)
     {
         if (copyingSoundClip) return;

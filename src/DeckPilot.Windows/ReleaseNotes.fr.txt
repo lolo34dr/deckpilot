@@ -1,0 +1,16 @@
+Une seule page pour vos macropads
+• Les grilles et la bibliothèque d’actions sont réunies. Cliquez sur une touche pour la configurer.
+• Chaque appareil garde son profil. Les grilles s’adaptent à la largeur de la fenêtre.
+• Les réglages de connexion, de calibrage et de firmware sont accessibles depuis chaque carte.
+
+Profils et audio
+• Le changement de profil du macropad affiche sa notification et actualise l’éditeur.
+• Le retour soundboard est directement accessible dans Audio, avec le choix de la sortie Windows par défaut et la reconnexion du casque.
+• Les appuis longs restent suivis quand le profil clavier change. Les anciennes actions retirées ne bloquent plus la navigation.
+
+Fiabilité
+• Les erreurs d’accès au port série bloquent le flash et affichent leur cause.
+• Atelier respecte l’annulation du test USB et évite un double lancement pendant une mise à jour.
+• Correction des contrôles de traduction et de la préservation des chemins Windows.
+
+Ces notes s’affichent à la première ouverture de cette version. Vous pouvez les relire avec le bouton Nouveautés.

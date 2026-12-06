@@ -67,7 +67,7 @@ function Select-ControlPanel($Root, [string]$Id) {
 }
 function Assert-ControlPanelHeaders($Root) {
     $scale = [DeckPilotDragMouse]::GetDpiForWindow($replacement.MainWindowHandle) / 96.0
-    $headers = @('ActionsTab', 'DeviceTab', 'AudioTab', 'SettingsTab') | ForEach-Object { (Find-Control $Root $_).Current.BoundingRectangle }
+    $headers = @('ActionsTab', 'AudioTab', 'SettingsTab') | ForEach-Object { (Find-Control $Root $_).Current.BoundingRectangle }
     $first = $headers[0]
     foreach ($bounds in $headers) {
         if ($bounds.Width / $scale -lt 70 -or $bounds.Height / $scale -lt 39) { throw 'A control panel tab is too small or clipped' }
@@ -285,6 +285,9 @@ try {
     $script:phase = 'find main window'
     Wait-Until { $replacement.Refresh(); $replacement.MainWindowHandle -ne [IntPtr]::Zero }
     $root = [System.Windows.Automation.AutomationElement]::FromHandle($replacement.MainWindowHandle)
+    $notesClose = Find-Control $root 'CloseReleaseNotesButton'
+    if ($notesClose -and !$notesClose.Current.IsOffscreen) { Invoke-Control $notesClose }
+
     $buttonType = [System.Windows.Automation.PropertyCondition]::new([System.Windows.Automation.AutomationElement]::ControlTypeProperty, [System.Windows.Automation.ControlType]::Button)
     $deckButtons = @($root.FindAll([System.Windows.Automation.TreeScope]::Descendants, $buttonType) | Where-Object { $_.Current.Name -like 'Ligne *colonne*' })
     if ($deckButtons.Count -ne 12) { throw "Grille inaccessible ou incomplète : $($deckButtons.Count) boutons." }
@@ -294,11 +297,12 @@ try {
     $positions = @($deckButtons | ForEach-Object { $_.Current.Name })
     if (!($positions -like 'Ligne 1, colonne 4*') -or !($positions -like 'Ligne 3, colonne 4*') -or ($positions -like 'Ligne 4,*')) { throw 'Deck layout must have three rows and four columns' }
     Assert-ControlPanelHeaders $root
-    Select-ControlPanel $root 'DeviceTab'
     $script:phase = 'check connection dashboard without a physical board'
+    Select-ControlPanel $root 'SettingsTab'
     $connection = Find-Control $root 'BoardConnectionStatus'
     if (!$connection) { throw 'Connection dashboard is missing' }
     Wait-Until { $connection.Current.Name -like 'Macropad d*connect*' }
+    Select-ControlPanel $root 'ActionsTab'
     if ((Find-Control $root 'DeckAvailabilityStatus').Current.Name -ne 'Hors ligne') { throw 'The keypad must clearly show its offline state' }
     if ((Find-Control $root 'DeckAvailabilityHint').Current.Name -notlike '*Modifiez et testez*') { throw 'Offline configuration guidance is missing' }
     if (@($deckButtons | Where-Object { !$_.Current.IsEnabled -or $_.Current.BoundingRectangle.Width -lt 56 -or $_.Current.BoundingRectangle.Height -lt 50 }).Count -gt 0) { throw 'Keys must stay editable offline and remain usable when the keypad scales to the desktop' }
@@ -363,7 +367,7 @@ try {
     if ($savedSettings.Profiles[0].Buttons[1].Arguments -ne '/c exit 0') { throw 'Collapsing advanced options lost existing arguments' }
     Invoke-Control (Find-Control $root 'DeckKey01')
     Write-Host 'PASS offline keypad: 3x4 large keys, editable configuration, collapsed advanced options, actual action success and failure feedback'
-    Select-ControlPanel $root 'DeviceTab'
+    Select-ControlPanel $root 'SettingsTab'
     $script:phase = 'check firmware startup preference'
     $details = Find-Control $root 'BoardDiagnosticExpander'
     $details.GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
@@ -405,8 +409,9 @@ try {
     Invoke-Control (Find-Control $root 'TestActionButton')
     Wait-Until { (Find-Control $root 'DeckKey01').Current.ItemStatus -eq $sentStatus }
     Write-Host 'PASS built-in DeckPilot action: searchable without an executable path and opens the existing window'
-    Select-ControlPanel $root 'DeviceTab'
+    Select-ControlPanel $root 'SettingsTab'
     $script:phase = 'open firmware dialog without hardware'
+    (Find-Control $root 'BoardSettingsExpander').GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
     Invoke-Control (Find-Control $root 'OpenFirmware')
     $firmwareWindow = $null
     Wait-Until {
@@ -521,18 +526,21 @@ try {
     if ($backups.Count -eq 0 -or $backups.Count -gt 20) { throw 'Automatic profile backup retention is not active' }
     Write-Host 'PASS action tools: volume search, Spotify-specific preset drag, swapping keys without recalibration, installed app search and assignment'
     $script:phase = 'resize with all sidebar sections expanded'
-    Select-ControlPanel $root 'DeviceTab'
+    Select-ControlPanel $root 'SettingsTab'
     (Find-Control $root 'BoardDiagnosticExpander').GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
     $transform = $root.GetCurrentPattern([System.Windows.Automation.TransformPattern]::Pattern)
+    (Find-Control $root 'BoardSettingsExpander').GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Expand()
     foreach ($size in @(@(960,720), @(1280,1000))) {
+        Select-ControlPanel $root 'SettingsTab'
         $transform.Resize($size[0], $size[1])
         Start-Sleep -Milliseconds 200
         Assert-ControlPanelHeaders $root
-        $deckScroll = (Find-Control $root 'DeckEditorScroll').GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
-        if ($deckScroll.Current.VerticallyScrollable) { $deckScroll.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, 0) }
-        $calibrate = Show-InScroll $root (Find-Control $root 'CalibrateButton') 'DeviceScroll'
+        $calibrate = Show-InScroll $root (Find-Control $root 'CalibrateButton') 'SettingsScroll'
         $bounds = $calibrate.Current.BoundingRectangle
         if ($bounds.Bottom -gt $root.Current.BoundingRectangle.Bottom -or $bounds.Left -lt $root.Current.BoundingRectangle.Left) { throw 'Calibration button overflows after expanding sidebar sections' }
+        Select-ControlPanel $root 'ActionsTab'
+        $deckScroll = (Find-Control $root 'DeckEditorScroll').GetCurrentPattern([System.Windows.Automation.ScrollPattern]::Pattern)
+        if ($deckScroll.Current.VerticallyScrollable) { $deckScroll.SetScrollPercent([System.Windows.Automation.ScrollPattern]::NoScroll, 0) }
         $profileBounds = (Find-Control $root 'ProfilePicker').Current.BoundingRectangle
         $keyBounds = (Find-Control $root 'DeckKey01').Current.BoundingRectangle
         $dpi = [DeckPilotDragMouse]::GetDpiForWindow($replacement.MainWindowHandle)
@@ -565,6 +573,7 @@ try {
     if ($templateId -eq $profileId -or $templateProfile.Buttons.Count -ne 12 -or $templateProfile.Name -ne 'Musique et audio') { throw 'The profile template was not created as an independent twelve-key profile' }
     if (($templateState.KeyMap -join ',') -ne $originalCalibration) { throw 'Creating a profile template changed calibration' }
     if ($templateProfile.Buttons[0].Kind -ne 'Spotify' -or $templateProfile.Buttons[11].Kind -ne 'Profile' -or $templateProfile.Buttons[11].Target -ne 'next') { throw 'The template lost its dedicated playback or profile-navigation actions' }
+    Select-ControlPanel $root 'ActionsTab'
     Invoke-Control (Find-Control $root 'UndoProfileButton')
     Wait-Until { (Read-SharedJson $settingsPath).Profiles.Count -eq 1 -and (Find-Control $root 'RedoProfileButton').Current.IsEnabled }
     Invoke-Control (Find-Control $root 'RedoProfileButton')
@@ -589,6 +598,7 @@ try {
     $overlayStyle = [DeckPilotDragMouse]::GetWindowLong($overlayHandle, -20)
     if (($overlayStyle -band 0x08000020) -ne 0x08000020 -or [DeckPilotDragMouse]::GetForegroundWindow() -eq $overlayHandle) { throw 'The overlay intercepted focus or mouse input' }
     Write-Host 'PASS profile action: a deck key changes the active profile and the selector remains synchronized'
+    Select-ControlPanel $root 'SettingsTab'
     $script:phase = 'validate exact colour selection and native palette cancellation'
     $background = (Find-Control $root 'ThemeBackgroundInput').GetCurrentPattern([System.Windows.Automation.ValuePattern]::Pattern)
     $originalBackground = (Read-SharedJson $settingsPath).Theme.Background
@@ -626,6 +636,7 @@ try {
     Wait-Until { $script:overlay = Find-TopLevelById $replacement.Id 'DeckPilotProfileOverlay'; $null -ne $script:overlay } 8
     if ((Find-Control $overlay 'ProfileOverlayName').Current.Name -ne 'Musique et audio') { throw 'The custom overlay preview did not show the active profile' }
     Write-Host 'PASS profile overlay: active name, no focus capture and persistent custom placement'
+    Select-ControlPanel $root 'ActionsTab'
     Select-ComboItem $root 'ProfileTargetPicker' 'Musique et audio' $replacement.Id
     Invoke-Control (Find-Control $root 'SaveActionButton')
     Invoke-Control (Find-Control $root 'TestActionButton')
@@ -728,11 +739,12 @@ try {
     $duplicateState = Read-SharedJson $settingsPath
     $duplicate = @($duplicateState.Profiles | Where-Object { $_.Id -eq $duplicateState.ActiveProfileId })[0]
     if ($duplicate.Name.Length -gt 60 -or !$duplicate.Name.EndsWith(' (copie)')) { throw 'Duplicating the maximum name produced an invalid profile' }
+    Select-ControlPanel $root 'ActionsTab'
     Invoke-Control (Find-Control $root 'UndoProfileButton')
     Wait-Until { (Read-SharedJson $settingsPath).Profiles.Count -eq 2 }
     Write-Host 'PASS profile duplication: the maximum-length name remains valid and can be undone'
 
-    Select-ControlPanel $root 'DeviceTab'
+    Select-ControlPanel $root 'SettingsTab'
     foreach ($id in @('BoardDiagnosticExpander', 'ActivityExpander')) {
         (Find-Control $root $id).GetCurrentPattern([System.Windows.Automation.ExpandCollapsePattern]::Pattern).Collapse()
     }

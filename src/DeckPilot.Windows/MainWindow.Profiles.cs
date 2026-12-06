@@ -84,6 +84,7 @@ public partial class MainWindow
             ReportError("Historique inchangé : " + ex.Message);
             return;
         }
+        CancelInputGestures();
         foreach (int i in Enumerable.Range(0, 12)) ResetActionFeedback(i);
         PruneRetiredSounds();
         editingLong = false; RefreshSoundboardClips(); RefreshProfiles(); LoadEditor();
@@ -159,7 +160,7 @@ public partial class MainWindow
             profileHistory?.Record(settings);
             PruneRetiredSounds();
             RefreshSoundboardClips();
-            CancelPendingGestures(); editingLong = false;
+            CancelInputGestures(); editingLong = false;
             RefreshProfiles(); LoadEditor();
             StatusText.Text = portable.Sounds.Any(c => c.Audio == null) ? "Profils chargés · Le paquet ne contient pas tous les fichiers audio. Remplace les sons indisponibles."
                 : restore ? "Profils restaurés · Annulation possible · Calibrage conservé." : "Profils et sons importés · Aucune action exécutée.";

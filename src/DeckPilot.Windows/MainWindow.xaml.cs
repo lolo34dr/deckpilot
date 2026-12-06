@@ -26,7 +26,7 @@ public partial class MainWindow : Window
     private Forms.NotifyIcon? tray;
     private System.Drawing.Icon? trayIcon;
     private bool loading = true, quitting, calibrating;
-    private bool layoutChanged, openDeviceWorkspaceOnDiscovery;
+    private bool layoutChanged;
     private int selected;
     private readonly List<int> captured = [];
     private readonly List<DeckKeyButton> deckButtons = [];
@@ -114,6 +114,7 @@ public partial class MainWindow : Window
         VersionLabel.Text = "v" + UpdateService.DisplayVersion;
         UpdateStatus.Text = "Recherche au démarrage, puis toutes les 6 h.";
         InitializeBuildMode();
+        InitializeReleaseNotes();
         try { hook = new KeyboardHook(); hook.KeyPressed += OnDeckKey; hook.KeyReleased += OnDeckRelease; }
         catch (Win32Exception ex)
         {
@@ -141,8 +142,6 @@ public partial class MainWindow : Window
         Loaded += async (_, _) =>
         {
             if (startInBackground) Hide();
-            else if (BetaEnvironment.IsEnabled) ControlTabs.SelectedItem = DeviceTab;
-            else openDeviceWorkspaceOnDiscovery = true;
             Motion.Reveal(WindowContent);
             boardConnection = new BoardConnectionService(settings.PreferredBoardDeviceId, EnabledSerialDevices(),
                 new Progress<BoardConnectionState>(OnBoardStateChanged), new Progress<BoardInputFrame>(OnBoardInput));
@@ -273,7 +272,7 @@ public partial class MainWindow : Window
             System.Windows.Automation.AutomationProperties.SetName(deckButtons[i], (string)deckButtons[i].ToolTip);
         }
         RefreshProfileSummary(); RefreshFeedback();
-        RefreshBoardEditBanner();
+        RefreshBoardCards();
     }
     private void ApplyHardwareHighlights()
     {
@@ -281,7 +280,7 @@ public partial class MainWindow : Window
         var editingBoard = CurrentEditingBoard();
         int mask = editingBoardId != null ? editingBoard?.Telemetry?.Mask ?? 0
             : boardState is { SerialInput: false, Kind: BoardConnectionKind.Connected } ? boardState.Telemetry?.Mask ?? 0 : 0;
-        var map = editingBoard == null ? settings.KeyMap : settings.BoardBindings[editingBoard.Device.DeviceId].KeyMap;
+        var map = CurrentEditingBinding()?.KeyMap ?? settings.KeyMap;
         for (int i = 0; i < deckButtons.Count; i++)
         {
             int key = map?.Count == 12 ? map[i] : Calibration.FirstKey + i;
@@ -367,7 +366,13 @@ public partial class MainWindow : Window
     private bool SaveEditor(bool force = false)
     {
         if (loading) return true;
-        if (ActionPicker.SelectedIndex < 0) { ReportError("Cette ancienne action a été retirée. Choisissez une nouvelle action dans la bibliothèque."); return false; }
+        if (ActionPicker.SelectedIndex < 0)
+        {
+            // Browsing another key or profile should preserve an unsupported legacy action.
+            if (!force) return true;
+            ReportError("Cette ancienne action a été retirée. Choisissez une nouvelle action dans la bibliothèque.");
+            return false;
+        }
         var action = ReadEditorConfiguration();
         var previous = EditorProfile.Buttons[selected];
         if (action == previous) return !force || Persist();
@@ -466,7 +471,10 @@ public partial class MainWindow : Window
     private void ProfileChanged(object sender, SelectionChangedEventArgs e)
     {
         if (loading || ProfilePicker.SelectedItem is not Profile next) return;
-        if (!SwitchProfile(next, openInEditor: true)) RefreshProfiles();
+        bool switched = editingBoardId is { } deviceId
+            ? SwitchBoardProfile(deviceId, next)
+            : SwitchProfile(next, openInEditor: true);
+        if (!switched) RefreshProfiles();
     }
     private string NewProfileName() => string.IsNullOrWhiteSpace(ProfileName.Text) ? "Nouveau profil" : ProfileName.Text.Trim();
     private void CreateProfile(object sender, RoutedEventArgs e) => AddProfile(false);
@@ -544,6 +552,11 @@ public partial class MainWindow : Window
     }
     private async void TestActionClick(object sender, RoutedEventArgs e)
     {
+        if (ActionPicker.SelectedIndex < 0)
+        {
+            ReportError("Cette ancienne action a été retirée. Choisissez une nouvelle action dans la bibliothèque.");
+            return;
+        }
         if (calibrating || firmwareOpen || !SaveEditor()) return;
         var action = EditedAction.CopyBasic();
         if (action.Kind == ActionKind.Profile && editingBoardId is { } deviceId)
@@ -585,16 +598,10 @@ public partial class MainWindow : Window
             {
                 var destination = ProfileNavigation.Resolve(settings, action.Target, deviceProfile);
                 bool switched = deck == null ? SwitchProfile(destination)
-                    : SaveBoardBinding(deck.Id, settings.BoardBindings[deck.Id] with { ProfileId = destination.Id });
+                    : SwitchBoardProfile(deck.Id, destination);
                 if (switched)
                 {
                     AddActivity(title, true, "Profil actif · " + destination.Name);
-                    if (deck != null)
-                    {
-                        StatusText.Text = "Profil du macropad · " + destination.Name;
-                        if (displayFeedback && executionTickets[index] == ticket)
-                            SetFeedback(index, DeckKeyFeedback.Success, StatusText.Text);
-                    }
                     if (displayFeedback && sourceProfile == destination.Id && executionTickets[index] == ticket)
                         SetFeedback(index, DeckKeyFeedback.Success, "Ce profil est déjà actif ✓");
                 }
@@ -827,13 +834,6 @@ public partial class MainWindow : Window
         if (lifetime.IsCancellationRequested) return;
         if (boardState?.ConnectedCount > 0 && state.ConnectedCount == 0) CancelPendingGestures();
         boardState = state;
-        if (openDeviceWorkspaceOnDiscovery && state.Boards.Count > 0)
-        {
-            openDeviceWorkspaceOnDiscovery = false;
-            // Show the connected device at launch, without interrupting a later editing session.
-            if (Environment.TickCount64 - startedAt < 10000 && !calibrating && !firmwareOpen && ControlTabs.SelectedItem == ActionsTab)
-                ControlTabs.SelectedItem = DeviceTab;
-        }
         bool connected = state.ConnectedCount > 0;
         DeckAvailabilityStatus.Text = state.ConnectedCount > 1 ? $"{state.ConnectedCount} macropads" : state.Kind switch
         {

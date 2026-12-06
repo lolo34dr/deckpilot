@@ -46,9 +46,15 @@ public partial class MainWindow
     }
     private void SessionChanged(object sender, SessionSwitchEventArgs e) => Dispatcher.BeginInvoke(CancelInputGestures);
     private void PowerChanged(object sender, PowerModeChangedEventArgs e) { if (e.Mode == PowerModes.Suspend) Dispatcher.BeginInvoke(CancelInputGestures); }
-    private void CancelInputGestures() { CancelPendingGestures(); CancelSerialGestures(); }
+    private void CancelInputGestures() { CancelSerialGestures(); CancelPendingGestures(); }
     private int gestureGeneration;
-    private void CancelPendingGestures() { gestureGeneration++; gestures.CancelAll(); gestureTimer.Stop(); }
+    private void CancelPendingGestures()
+    {
+        gestureGeneration++;
+        gestures.CancelAll();
+        // The same timer also drives holds on independently configured macropads.
+        if (!serialDecks.Values.Any(deck => deck.Gestures.HasPending)) gestureTimer.Stop();
+    }
     private void OnDeckRelease(object? sender, DeckKeyEventArgs e)
     {
         if (gestures.Release(e.Key, Environment.TickCount64) is { } invocation) RunGesture(invocation);

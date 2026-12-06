@@ -34,22 +34,15 @@ internal partial class MacropadCard : UserControl
         }
     }
 
-    public void SetWide(bool wide)
-    {
-        GuideColumn.Width = wide ? new GridLength(260) : new GridLength(0);
-        Grid.SetColumn(CardGuide, wide ? 1 : 0);
-        Grid.SetRow(CardGuide, wide ? 0 : 1);
-        CardGuide.Margin = wide ? new Thickness(14, 0, 0, 0) : new Thickness(0, 12, 0, 0);
-        CardGuide.Visibility = wide ? Visibility.Visible : Visibility.Collapsed;
-        CardModeCompact.Visibility = wide ? Visibility.Collapsed : Visibility.Visible;
-    }
+    internal DeckKeyButton KeyAt(int index) => keys[index];
+    internal int FocusedKeyIndex => Array.FindIndex(keys, key => key.IsKeyboardFocusWithin);
 
     public void Refresh(BoardLinkState board, BoardBinding? binding, Profile? profile, bool shared,
-        bool firmwareOpen, bool editing, int selectedKey, string title, Func<string, Brush> accentFor)
+        bool firmwareOpen, bool usesKeyboardProfile, bool editing, int selectedKey, string title, Func<string, Brush> accentFor)
     {
         Board = board;
         CardTitle.Text = title;
-        CardProfile.Text = profile == null ? "Profil de touches · attribué au premier choix" : $"Profil de touches · {profile.Name}";
+        CardProfile.Text = usesKeyboardProfile ? $"Profil clavier · {profile?.Name}" : profile == null ? "Profil de touches · attribué au premier choix" : $"Profil de touches · {profile.Name}";
         CardPort.Text = board.Device.Port;
         if (editing) CardFrame.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
         else CardFrame.BorderBrush = DefaultFrameBrush;
@@ -70,18 +63,14 @@ internal partial class MacropadCard : UserControl
         int assigned = profile?.Buttons.Count(action => action.Kind != ActionKind.Passthrough) ?? 0;
         CardProgress.Text = shared ? $"{assigned} / 12 touches · Profil partagé"
             : $"{assigned} / 12 touches configurées";
-        CardModeHint.Text = firmwareRequired ? "Installez le firmware compatible pour attribuer des actions indépendantes à ce macropad."
-            : binding?.Enabled != true ? "Au premier choix d’une touche, le mode DeckPilot sera activé pour cet appareil. Les touches libres n’enverront alors plus F13 à F24."
-            : shared ? "Ce profil est utilisé par plusieurs macropads. La première modification en créera une copie pour celui-ci."
-            : "Chaque modification est enregistrée automatiquement. Les autres macropads gardent leurs propres actions.";
-        CardModeCompact.Text = firmwareRequired ? "Firmware compatible requis avant de configurer les touches."
-            : binding?.Enabled != true ? "Premier choix : active le mode DeckPilot ; les touches libres n’enverront plus F13 à F24."
-            : shared ? "Profil partagé · La prochaine modification en fera une copie pour cet appareil."
-            : "Cliquez une touche pour modifier son action ; les changements sont enregistrés sur ce PC.";
-        bool editable = !firmwareOpen && !firmwareRequired && (supported || binding?.Enabled == true && profile != null);
-        ConfigureButton.Content = firmwareRequired ? "Mettre à jour le firmware" : shared ? "Séparer et configurer les touches"
-            : assigned == 0 ? "Configurer la touche 01" : "Modifier la touche 01";
-        ConfigureButton.IsEnabled = editable || firmwareRequired && !firmwareOpen;
+        CardModeCompact.Text = usesKeyboardProfile ? "Cette carte utilise le profil clavier F13–F24."
+            : binding?.Enabled != true ? "Choisir une touche active le mode DeckPilot. Les touches libres cessent d’envoyer F13–F24."
+            : shared ? "La prochaine modification créera un profil indépendant pour cette carte." : "";
+        CardModeCompact.Visibility = CardModeCompact.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
+        bool editable = !firmwareOpen && (usesKeyboardProfile || supported || binding?.Enabled == true && profile != null);
+        ConfigureButton.Content = "Mettre à jour le firmware";
+        ConfigureButton.Visibility = firmwareRequired ? Visibility.Visible : Visibility.Collapsed;
+        ConfigureButton.IsEnabled = !firmwareOpen;
         CalibrateCardButton.IsEnabled = board.SerialInput && !firmwareOpen;
         CalibrateCardButton.Visibility = board.SerialInput ? Visibility.Visible : Visibility.Collapsed;
         BoardOptionsButton.IsEnabled = !firmwareOpen;

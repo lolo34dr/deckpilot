@@ -34,30 +34,28 @@ internal static class Program
             var state = new BoardConnectionState(BoardConnectionKind.Connected, a.Message,
                 [a.Device, b.Device], a.Device, a.Info, ConnectedCount: 2) { Boards = [a, b] };
             var tabs = Find<TabControl>(window, "ControlTabs");
-            var deviceTab = Find<TabItem>(window, "DeviceTab");
+            var mainTab = Find<TabItem>(window, "ActionsTab");
             var singleState = state with { Devices = [a.Device], Boards = [a], ConnectedCount = 1 };
             if (capturePrefix != null)
             {
                 Invoke(window, "OnBoardStateChanged", singleState);
-                tabs.SelectedItem = deviceTab;
+                tabs.SelectedItem = mainTab;
                 CaptureOverview(window, capturePrefix, "one-overview-wide", 1180, 900);
                 CaptureOverview(window, capturePrefix, "one-overview-narrow", 720, 820);
                 CaptureOverview(window, capturePrefix, "one-settings", 1180, 900, showSettings: true);
             }
 
             Invoke(window, "OnBoardStateChanged", state);
-            tabs.SelectedItem = deviceTab;
+            tabs.SelectedItem = mainTab;
             var cards = Find<UniformGrid>(window, "BoardCardsPanel");
             Expect(cards.Children.Count == 2, "Both devices need a card.");
-            Expect(Find<Border>(window, "ConfigurationPanel").GetValue(Grid.ColumnSpanProperty) is 2,
-                "The overview needs the full workspace.");
             CaptureOverview(window, capturePrefix, "two-overview-wide", 1440, 900);
             CaptureOverview(window, capturePrefix, "two-overview-narrow", 720, 820);
             CaptureOverview(window, capturePrefix, "two-settings", 1440, 900, showSettings: true);
             LayoutWindow(window, 1440, 900);
-            var viewport = Find<ScrollViewer>(window, "DeviceScroll");
+            var viewport = Find<ScrollViewer>(window, "DeckEditorScroll");
             var overview = Find<StackPanel>(window, "BoardOverviewPanel");
-            Expect(viewport.ViewportWidth > 1100 && overview.ActualWidth >= viewport.ViewportWidth - 30 && cards.Columns == 2,
+            Expect(viewport.ViewportWidth > 950 && overview.ActualWidth >= viewport.ViewportWidth - 30 && cards.Columns == 2,
                 "Two macropads must use the available width and appear side by side.");
             LayoutWindow(window, 720, 820);
             Expect(cards.Columns == 1, "A narrow window must place the macropads in one column.");
@@ -67,13 +65,14 @@ internal static class Program
             Expect(cards.Columns == 1, "Narrow view needs one card per row.");
 
             ClickFirstKey(cards, 0);
-            Expect(tabs.SelectedItem == Find<TabItem>(window, "ActionsTab"), "Selecting a key opens the library.");
+            Expect(tabs.SelectedItem == mainTab && Find<Border>(window, "DeckSurface").Visibility == Visibility.Collapsed
+                && overview.Visibility == Visibility.Visible, "Selecting a key keeps both cards on the main page without a duplicate keypad.");
             Expect(Find<TextBlock>(window, "ActionBoardTarget").Text.StartsWith("COM3", StringComparison.Ordinal), "Wrong editing target.");
             Invoke(window, "AssignAction", 0, new ButtonAction { Kind = ActionKind.Media, Key = 0xB3, Label = "Pause" }, false);
             CaptureWindow(window, capturePrefix, "first-editor-wide", 1180, 900);
             CaptureWindow(window, capturePrefix, "first-editor-narrow", 720, 820);
 
-            tabs.SelectedItem = deviceTab;
+            tabs.SelectedItem = mainTab;
             ClickFirstKey(cards, 1);
             Expect(Find<TextBlock>(window, "ActionBoardTarget").Text.StartsWith("COM4", StringComparison.Ordinal), "Wrong editing target.");
             Invoke(window, "AssignAction", 0, new ButtonAction { Kind = ActionKind.Media, Key = 0xB0, Label = "Suivante" }, false);
@@ -88,7 +87,7 @@ internal static class Program
             Expect(saved.ActiveProfileId == first.Id, "Editing the second board must preserve the active keyboard profile.");
             Expect(saved.BoardBindings.Values.All(binding => binding.Enabled), "Both boards must enter DeckPilot mode.");
 
-            tabs.SelectedItem = deviceTab;
+            tabs.SelectedItem = mainTab;
             var activeA = a with { Message = "Mode DeckPilot actif", SerialInput = true };
             var activeB = b with { Message = "Mode DeckPilot actif", SerialInput = true };
             Invoke(window, "OnBoardStateChanged", state with
@@ -131,17 +130,19 @@ internal static class Program
     private static void CaptureOverview(MainWindow window, string? prefix, string name, int width, int height, bool showSettings = false)
     {
         if (prefix == null) return;
+        var tabs = Find<TabControl>(window, "ControlTabs");
+        var previousTab = tabs.SelectedItem;
+        if (showSettings) tabs.SelectedItem = Find<TabItem>(window, "SettingsTab");
         var expander = Find<Expander>(window, "BoardSettingsExpander");
-        var scroll = Find<ScrollViewer>(window, "DeviceScroll");
+        var scroll = Find<ScrollViewer>(window, showSettings ? "SettingsScroll" : "DeckEditorScroll");
         bool wasExpanded = expander.IsExpanded;
         try
         {
-            expander.IsExpanded = showSettings;
+            if (showSettings) expander.IsExpanded = true;
             CaptureWindow(window, prefix, name, width, height, () =>
             {
                 if (showSettings)
                 {
-                    // Keep the settings header and controls together in the viewport.
                     double top = expander.TranslatePoint(new Point(), scroll).Y + scroll.VerticalOffset;
                     scroll.ScrollToVerticalOffset(Math.Max(0, top - 24));
                 }
@@ -152,6 +153,7 @@ internal static class Program
         {
             expander.IsExpanded = wasExpanded;
             scroll.ScrollToTop();
+            tabs.SelectedItem = previousTab;
         }
     }
 

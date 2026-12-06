@@ -54,43 +54,93 @@
      <TextBlock x:Name="VersionLabel" Foreground="#D9CFF6" FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center"/>
     </StackPanel>
     <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
-     <Button Content="Macropads"
-             Click="ShowDeviceClick" MinHeight="42" Margin="0,0,8,0" ToolTip="Voir et configurer les macropads"
-             AutomationProperties.Name="{Binding Text, ElementName=DeckAvailabilityStatus, StringFormat=Macropads · {0}}"/>
+     <Button Content="Nouveautés" Click="OpenReleaseNotesClick" MinHeight="42" Margin="0,0,8,0"/>
+
      <Button Content="Bibliothèque" Click="FocusActionSearchClick" MinHeight="42" Margin="0"
              ToolTip="Rechercher une action ou une application (Ctrl+K)" AutomationProperties.AutomationId="FocusActionSearchButton"/>
     </WrapPanel>
    </DockPanel>
   </Border>
-  <Grid x:Name="ConfigurationWorkspace" Grid.Row="1" SizeChanged="ConfigurationWorkspaceSizeChanged">
+   <Border x:Name="ConfigurationPanel" Grid.Row="1" Background="{DynamicResource PanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0" Padding="12,8">
+    <Border.Resources>
+     <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="MinHeight" Value="40"/></Style>
+     <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
+      <Setter Property="MinHeight" Value="36"/><Setter Property="Background" Value="Transparent"/>
+      <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}"/>
+     </Style>
+     <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}"><Setter Property="MinHeight" Value="40"/></Style>
+     <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Setter Property="MinHeight" Value="40"/></Style>
+     <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
+      <Setter Property="FontSize" Value="14"/><Setter Property="MinHeight" Value="38"/><Setter Property="FontWeight" Value="SemiBold"/>
+      <Setter Property="Foreground" Value="#E7EDF1"/><Setter Property="Margin" Value="0,4,0,4"/>
+     </Style>
+    </Border.Resources>
+    <Grid>
+     <TabControl x:Name="ControlTabs" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Sections du panneau de contrôle">
+      <TabControl.Template>
+       <ControlTemplate TargetType="{x:Type TabControl}">
+        <Grid SnapsToDevicePixels="True" KeyboardNavigation.TabNavigation="Local">
+         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
+         <UniformGrid Rows="1" IsItemsHost="True" Margin="0,0,0,12" KeyboardNavigation.TabNavigation="Once"/>
+         <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1" ContentSource="SelectedContent" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
+        </Grid>
+       </ControlTemplate>
+      </TabControl.Template>
+      <TabControl.Resources>
+       <Style TargetType="{x:Type TabItem}">
+        <Setter Property="MinHeight" Value="44"/>
+        <Setter Property="Padding" Value="8,7"/>
+        <Setter Property="Margin" Value="0"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
+        <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
+        <Setter Property="BorderThickness" Value="0,0,0,2"/>
+        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}"/>
+        <Setter Property="Template">
+         <Setter.Value>
+          <ControlTemplate TargetType="{x:Type TabItem}">
+           <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="0" Padding="{TemplateBinding Padding}" Margin="0" SnapsToDevicePixels="True">
+            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
+           </Border>
+          </ControlTemplate>
+         </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+         <Trigger Property="IsSelected" Value="True">
+          <Setter Property="Background" Value="#393443"/>
+          <Setter Property="Foreground" Value="#E7EDF1"/>
+          <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+          <Setter Property="FontWeight" Value="SemiBold"/>
+         </Trigger>
+        </Style.Triggers>
+       </Style>
+      </TabControl.Resources>
+      <TabItem x:Name="ActionsTab" Header="_Macropads" AutomationProperties.Name="Macropads et actions">
+  <Grid x:Name="ConfigurationWorkspace" SizeChanged="ConfigurationWorkspaceSizeChanged">
    <Grid.RowDefinitions><RowDefinition x:Name="DeckWorkspaceRow" Height="*"/><RowDefinition x:Name="PanelWorkspaceRow" Height="0"/><RowDefinition x:Name="ConfigurationBottomRow" Height="0"/></Grid.RowDefinitions>
-   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition x:Name="PanelWorkspaceColumn" Width="440"/></Grid.ColumnDefinitions>
+   <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition x:Name="PanelWorkspaceColumn" Width="360"/></Grid.ColumnDefinitions>
    <ScrollViewer x:Name="DeckEditorScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Auto">
    <Grid MinWidth="550" Width="{Binding ViewportWidth, ElementName=DeckEditorScroll}">
-    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-    <Grid Margin="24,16,24,20">
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+         <StackPanel x:Name="BoardOverviewPanel" Visibility="Collapsed" MaxWidth="1450" SizeChanged="BoardOverviewSizeChanged" Margin="16,8,16,6">
+          <DockPanel Margin="0,4,0,2">
+         <TextBlock x:Name="BoardOverviewCount" DockPanel.Dock="Right" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
+           <TextBlock x:Name="BoardOverviewTitle" Text="Votre macropad" FontSize="24" FontWeight="SemiBold"/>
+          </DockPanel>
+          <TextBlock Text="Choisissez une touche, puis une action." TextWrapping="Wrap" Margin="0,5,0,10" Foreground="{StaticResource MutedBrush}" FontSize="14"/>
+          <UniformGrid x:Name="BoardCardsPanel" Columns="1" AutomationProperties.Name="Macropads détectés"/>
+         </StackPanel>
+    <Grid Grid.Row="1" Margin="24,12,24,16">
      <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
      <Grid>
       <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
-      <Border x:Name="BoardEditBanner" Visibility="Collapsed" Background="{DynamicResource CardBrush}"
-              BorderBrush="#686079" BorderThickness="1" CornerRadius="12" Padding="16" Margin="0,0,0,12">
-       <StackPanel>
-        <DockPanel>
-         <Button DockPanel.Dock="Right" Content="← Retour au macropad" Click="ShowDeviceClick" MinHeight="40" Margin="10,0,0,0"/>
-         <StackPanel>
-          <TextBlock Text="ÉTAPE 2 · CHOISIR UNE ACTION" FontSize="11" FontWeight="SemiBold" Foreground="#C7B9E8"/>
-          <TextBlock x:Name="BoardEditTitle" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,4,0,0"/>
-          <TextBlock x:Name="BoardEditProfile" Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" Margin="0,3,0,0"/>
-         </StackPanel>
-        </DockPanel>
-        <TextBlock x:Name="BoardEditStatus" TextWrapping="Wrap" Foreground="#D3D0DC" Margin="0,10,0,0"/>
-        <WrapPanel Margin="0,8,0,0">
-         <WrapPanel x:Name="BoardEditorSwitches" AutomationProperties.Name="Changer de macropad"/>
-         <Button Content="Profils clavier" Click="ShowKeyboardProfilesClick" MinHeight="36" Margin="0,0,0,6"/>
-        </WrapPanel>
-       </StackPanel>
-      </Border>
-      <Grid Grid.Row="1">
+      <StackPanel x:Name="BoardEditBanner" Visibility="Collapsed" Margin="0,0,0,8">
+       <TextBlock x:Name="BoardEditStatus" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+       <Button x:Name="ReturnToBoardsButton" Content="Afficher les macropads connectés" Click="ReturnToBoardsClick"
+               Visibility="Collapsed" HorizontalAlignment="Left"/>
+      </StackPanel>
+      <Grid x:Name="ProfileControls" Grid.Row="1">
        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
        <TextBlock x:Name="ProfilePickerLabel" Text="Profil actif" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" Margin="0,0,12,0"/>
        <ComboBox x:Name="ProfilePicker" Grid.Column="1" MaxWidth="340" Margin="0" SelectionChanged="ProfileChanged" AutomationProperties.Name="Profil actif"/>
@@ -99,17 +149,14 @@
         <Button x:Name="RedoProfileButton" Content="↷" Click="RedoProfileClick" Margin="0" Padding="11,4" FontSize="17" ToolTip="Rétablir (Ctrl+Y hors des champs de texte)." AutomationProperties.Name="Rétablir une modification"/>
        </StackPanel>
       </Grid>
-      <DockPanel Grid.Row="2" Margin="0,8,0,0">
-       <Button DockPanel.Dock="Right" Click="ShowKeyEditorClick" Content="Modifier la touche" Margin="8,0,0,0" MinHeight="38"/>
-       <TextBlock x:Name="ProfileSummary" Text="12 touches · Un espace pour chaque usage" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" TextWrapping="Wrap"/>
-      </DockPanel>
+      <TextBlock x:Name="ProfileSummary" Grid.Row="2" Margin="0,8,0,0" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
      </Grid>
      <Border x:Name="DeckSurface" Grid.Row="1" Margin="0,20,0,0" HorizontalAlignment="Center" Width="490" CornerRadius="16" BorderThickness="1" BorderBrush="#34343E" Padding="16,12,16,12">
       <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#19191F" Offset="0"/><GradientStop Color="#0B0C10" Offset="1"/></LinearGradientBrush></Border.Background>
 
       <StackPanel>
        <Grid Margin="6,0,6,10">
-        <TextBlock x:Name="DeckSurfaceTitle" Text="MACROPAD / 3 × 4" FontSize="11" FontWeight="SemiBold" Foreground="#B8B7C2" VerticalAlignment="Center"/>
+        <TextBlock Text="MACROPAD / 3 × 4" FontSize="11" FontWeight="SemiBold" Foreground="#B8B7C2" VerticalAlignment="Center"/>
         <Border x:Name="DeckConnectionPill" Background="#34343A" CornerRadius="9" Padding="8,3" HorizontalAlignment="Right">
          <StackPanel Orientation="Horizontal"><Ellipse x:Name="DeckConnectionDot" Width="5" Height="5" Fill="#AAA8B2" Margin="0,0,6,0"/><TextBlock x:Name="DeckAvailabilityStatus" Text="Recherche…" FontSize="11" Foreground="#D0CED7" AutomationProperties.AutomationId="DeckAvailabilityStatus"/></StackPanel>
         </Border>
@@ -120,12 +167,12 @@
      </Border>
 
     </Grid>
-    <Border x:Name="EditorPanel" Grid.Row="1" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="6" Background="{DynamicResource CardBrush}" Padding="16" Margin="24,0,24,24">
+    <Border x:Name="EditorPanel" Grid.Row="2" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="6" Background="{DynamicResource CardBrush}" Padding="16" Margin="24,0,24,24">
       <StackPanel>
        <Grid Margin="0,0,0,14">
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <StackPanel Margin="0,0,12,0">
-         <TextBlock x:Name="SelectedTitle" FontSize="16" FontWeight="SemiBold"/>
+         <TextBlock x:Name="SelectedTitle" Focusable="True" KeyboardNavigation.IsTabStop="False" FontSize="16" FontWeight="SemiBold"/>
          <TextBlock x:Name="SelectedKey" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0"/>
          <TextBlock x:Name="EditorActionTitle" MaxWidth="175" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,3,0,0"/>
         </StackPanel>
@@ -263,124 +310,23 @@
                  HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeDirection="Rows"
                  ResizeBehavior="PreviousAndNext" Background="#46424F" DragIncrement="1" KeyboardIncrement="12"
                  FocusVisualStyle="{StaticResource KeyboardFocus}" AutomationProperties.Name="Ajuster la hauteur des panneaux"/>
-   <Border x:Name="ConfigurationPanel" Grid.Column="1" Background="{DynamicResource PanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,0" Padding="16,10,12,8">
-    <Border.Resources>
-     <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="MinHeight" Value="40"/></Style>
-     <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
-      <Setter Property="MinHeight" Value="36"/><Setter Property="Background" Value="Transparent"/>
-      <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}"/>
-     </Style>
-     <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}"><Setter Property="MinHeight" Value="40"/></Style>
-     <Style TargetType="TextBox" BasedOn="{StaticResource {x:Type TextBox}}"><Setter Property="MinHeight" Value="40"/></Style>
-     <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
-      <Setter Property="FontSize" Value="14"/><Setter Property="MinHeight" Value="38"/><Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="Foreground" Value="#E7EDF1"/><Setter Property="Margin" Value="0,4,0,4"/>
-     </Style>
-    </Border.Resources>
+   <Border x:Name="ActionLibraryPanel" Grid.Column="1" Padding="12,8" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,0">
     <Grid>
-     <TabControl x:Name="ControlTabs" SelectionChanged="ConfigurationTabChanged" Background="Transparent" BorderThickness="0" AutomationProperties.Name="Sections du panneau de contrôle">
-      <TabControl.Template>
-       <ControlTemplate TargetType="{x:Type TabControl}">
-        <Grid SnapsToDevicePixels="True" KeyboardNavigation.TabNavigation="Local">
-         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-         <UniformGrid Rows="1" IsItemsHost="True" Margin="0,0,0,12" KeyboardNavigation.TabNavigation="Once"/>
-         <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1" ContentSource="SelectedContent" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
-        </Grid>
-       </ControlTemplate>
-      </TabControl.Template>
-      <TabControl.Resources>
-       <Style TargetType="{x:Type TabItem}">
-        <Setter Property="MinHeight" Value="44"/>
-        <Setter Property="Padding" Value="8,7"/>
-        <Setter Property="Margin" Value="0"/>
-        <Setter Property="Background" Value="Transparent"/>
-        <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
-        <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
-        <Setter Property="BorderThickness" Value="0,0,0,2"/>
-        <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-        <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}"/>
-        <Setter Property="Template">
-         <Setter.Value>
-          <ControlTemplate TargetType="{x:Type TabItem}">
-           <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="0" Padding="{TemplateBinding Padding}" Margin="0" SnapsToDevicePixels="True">
-            <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
-           </Border>
-          </ControlTemplate>
-         </Setter.Value>
-        </Setter>
-        <Style.Triggers>
-         <Trigger Property="IsSelected" Value="True">
-          <Setter Property="Background" Value="#393443"/>
-          <Setter Property="Foreground" Value="#E7EDF1"/>
-          <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
-          <Setter Property="FontWeight" Value="SemiBold"/>
-         </Trigger>
-        </Style.Triggers>
-       </Style>
-      </TabControl.Resources>
-      <TabItem x:Name="ActionsTab" Header="_Actions" AutomationProperties.Name="Actions disponibles">
-       <Grid>
-        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+        <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
         <StackPanel Margin="0,4,6,4">
-         <TextBlock x:Name="ActionBoardTarget" Visibility="Collapsed" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,8"/>
-         <TextBlock Text="Rechercher une action" Foreground="{StaticResource MutedBrush}"/>
+         <TextBlock x:Name="ActionBoardTarget" FontSize="16" AutomationProperties.LiveSetting="Polite" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4"/>
+         <Button Content="Réglages de la touche" Click="ShowKeyEditorClick" MinHeight="30" HorizontalAlignment="Left" Margin="0,0,0,6"/>
+         <TextBlock Text="Bibliothèque d’actions" Foreground="{StaticResource MutedBrush}"/>
          <TextBox x:Name="ActionSearchBox" MinHeight="34" Margin="0,5,0,8" TextChanged="ActionSearchChanged" AutomationProperties.Name="Rechercher une action ou une application" ToolTip="Exemples : volume, Spotify, Discord ou le nom d’une application."/>
          <TextBlock x:Name="ActionSearchStatus" Visibility="Collapsed" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/>
         </StackPanel>
         <ScrollViewer x:Name="SidebarScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,4,6,8">
          <StackPanel><StackPanel x:Name="ActionCatalog"/><StackPanel x:Name="ActionSearchResults" Visibility="Collapsed"/></StackPanel>
         </ScrollViewer>
-        <Border Grid.Row="2" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Padding="0,10,0,0"><TextBlock Text="Sélectionnez une touche, puis une action, ou glissez l’action sur la touche." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/></Border>
-       </Grid>
-      </TabItem>
-      <TabItem x:Name="DeviceTab" Header="_Macropads" AutomationProperties.Name="Configuration des macropads">
-       <ScrollViewer x:Name="DeviceScroll" HorizontalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,4,6,8">
-        <StackPanel>
-         <StackPanel x:Name="BoardOverviewPanel" Visibility="Collapsed" MaxWidth="1450" SizeChanged="BoardOverviewSizeChanged" Margin="8,7,8,12">
-          <DockPanel Margin="0,4,0,2">
-         <TextBlock x:Name="BoardOverviewCount" DockPanel.Dock="Right" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
-           <TextBlock x:Name="BoardOverviewTitle" Text="Votre macropad" FontSize="24" FontWeight="SemiBold"/>
-          </DockPanel>
-          <TextBlock x:Name="BoardOverviewIntro" Text="Choisissez une touche, puis une action." TextWrapping="Wrap" Margin="0,5,0,18" Foreground="{StaticResource MutedBrush}" FontSize="14"/>
-          <UniformGrid x:Name="BoardCardsPanel" Columns="1" AutomationProperties.Name="Macropads détectés"/>
-         </StackPanel>
-         <Border x:Name="BoardSettingsCard" Style="{StaticResource ConfigurationCard}" MaxWidth="1450">
-        <StackPanel>
-         <TextBlock x:Name="BoardDetailsTitle" Text="Macropads" Style="{StaticResource ConfigurationHeading}"/>
-         <Expander x:Name="BoardSettingsExpander" IsExpanded="True" Header="Mode de fonctionnement, profil et firmware" Margin="0,5,0,0">
-          <StackPanel>
-         <TextBlock x:Name="BoardConnectionStatus" Text="Recherche du macropad…" TextWrapping="Wrap" Foreground="#B8B6C4" AutomationProperties.AutomationId="BoardConnectionStatus" AutomationProperties.LiveSetting="Polite"/>
-         <TextBlock x:Name="BoardFirmwareStatus" Text="Vérification du firmware…" TextWrapping="Wrap" Margin="0,6,0,8"/>
-         <StackPanel x:Name="BoardInputSettings" Visibility="Collapsed" Margin="0,0,0,10">
-          <CheckBox x:Name="BoardSerialCheck" Click="BoardSerialClick" Margin="0,0,0,5"><TextBlock Text="Gérer les touches de ce macropad dans DeckPilot" TextWrapping="Wrap"/></CheckBox>
-          <TextBlock x:Name="BoardInputHint" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
-          <StackPanel x:Name="BoardProfileSettings" Margin="0,8,0,0">
-           <TextBlock Text="Profil de ce macropad" Foreground="{StaticResource MutedBrush}"/>
-           <ComboBox x:Name="BoardProfilePicker" DisplayMemberPath="Name" SelectionChanged="BoardProfileChanged" AutomationProperties.Name="Profil de ce macropad"/>
-          </StackPanel>
-         </StackPanel>
-         <Button x:Name="CalibrateButton" Content="Calibrer les touches" Click="CalibrateClick" HorizontalAlignment="Left"/>
-         <Button x:Name="FirmwareButton" Content="Firmware du macropad…" AutomationProperties.AutomationId="OpenFirmware" Click="FirmwareClick" HorizontalAlignment="Left" Margin="0,8,0,6"/>
-          </StackPanel>
-         </Expander>
-         <Expander x:Name="BoardDiagnosticExpander" Header="Diagnostic USB et mises à jour">
-          <StackPanel Margin="0,6,0,0">
-           <TextBlock x:Name="BoardLinkDetails" Foreground="#A8A7B1" TextWrapping="Wrap" Margin="0,4,0,6"/>
-           <CheckBox x:Name="AutoFirmwareCheck" Click="AutoFirmwareClick" Margin="0,6,0,6"><TextBlock Text="Proposer les mises à jour du firmware" TextWrapping="Wrap"/></CheckBox>
-           <Button Content="Copier le diagnostic" Click="CopyDiagnosticClick" HorizontalAlignment="Left"/>
-          </StackPanel>
-         </Expander>
-        </StackPanel>
-       </Border>
-      <Expander x:Name="ActivityExpander" Header="Activité récente" Margin="0,0,0,8">
-       <StackPanel Margin="0,8,0,0">
-        <StackPanel x:Name="ActivityList"/>
-        <Button Content="Effacer l’historique" Click="ClearActivityClick" HorizontalAlignment="Left" Margin="0,8,0,0"/>
-       </StackPanel>
-      </Expander>
 
-        </StackPanel>
-       </ScrollViewer>
+    </Grid>
+   </Border>
+  </Grid>
       </TabItem>
       <TabItem x:Name="AudioTab" Header="A_udio" AutomationProperties.Name="Audio et soundboard">
        <ScrollViewer x:Name="AudioScroll" HorizontalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto" Padding="0,4,6,8">
@@ -393,6 +339,24 @@
          <TextBlock x:Name="CurrentAudioOutput" Text="Lecture de la sortie audio…" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
         </StackPanel>
        </Border>
+         <Border Style="{StaticResource ConfigurationCard}">
+          <StackPanel>
+        <TextBlock Text="Écouter le soundboard" Style="{StaticResource ConfigurationHeading}"/>
+        <CheckBox x:Name="SoundboardMonitorCheck" AutomationProperties.AutomationId="SoundboardMonitorCheck"
+                  Content="Écouter les sons dans le casque ou les haut-parleurs" Checked="SoundboardMonitorChanged" Unchecked="SoundboardMonitorChanged"/>
+        <StackPanel IsEnabled="{Binding ElementName=SoundboardMonitorCheck, Path=IsChecked}">
+         <TextBlock Text="Sortie audio"/>
+         <ComboBox x:Name="SoundboardMonitorOutputPicker" DisplayMemberPath="Name"
+                   AutomationProperties.AutomationId="SoundboardMonitorOutputPicker" AutomationProperties.Name="Sortie du retour des sons"
+                   SelectionChanged="SoundboardMonitorDeviceChanged"/>
+         <DockPanel><TextBlock Text="Volume du retour"/><TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="{StaticResource MutedBrush}" Text="{Binding ElementName=SoundboardMonitorVolumeSlider, Path=Value, StringFormat={}{0:0} %}"/></DockPanel>
+         <Slider x:Name="SoundboardMonitorVolumeSlider" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True"
+                 AutomationProperties.AutomationId="SoundboardMonitorVolumeSlider" AutomationProperties.Name="Volume du retour des sons en pourcentage"
+                 ValueChanged="SoundboardMonitorVolumeChanged"/>
+        </StackPanel>
+        <TextBlock x:Name="SoundboardMonitorStatus" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,12"/>
+          </StackPanel>
+         </Border>
          <Border Style="{StaticResource ConfigurationCard}">
           <StackPanel>
            <TextBlock Text="Micro virtuel" Style="{StaticResource ConfigurationHeading}"/>
@@ -413,7 +377,7 @@
           </StackPanel>
          </Border>
          <Border Style="{StaticResource ConfigurationCard}">
-          <Expander x:Name="SoundboardExpander" Header="Réduction du bruit et retour audio">
+          <Expander x:Name="SoundboardExpander" Header="Filtre du microphone">
            <StackPanel Margin="0,8,0,0">
         <TextBlock Text="Réduction de bruit" FontWeight="SemiBold" Margin="0,0,0,4"/>
         <CheckBox x:Name="SoundboardNoiseSuppressionCheck" AutomationProperties.AutomationId="SoundboardNoiseSuppressionCheck"
@@ -426,20 +390,6 @@
                  ValueChanged="SoundboardNoiseSuppressionStrengthChanged"/>
         </StackPanel>
         <TextBlock x:Name="SoundboardNoiseSuppressionStatus" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,12"/>
-        <TextBlock Text="Retour des sons" FontWeight="SemiBold" Margin="0,0,0,4"/>
-        <CheckBox x:Name="SoundboardMonitorCheck" AutomationProperties.AutomationId="SoundboardMonitorCheck"
-                  Content="Entendre aussi les sons du soundboard" Checked="SoundboardMonitorChanged" Unchecked="SoundboardMonitorChanged"/>
-        <StackPanel IsEnabled="{Binding ElementName=SoundboardMonitorCheck, Path=IsChecked}">
-         <TextBlock Text="Casque ou haut-parleurs"/>
-         <ComboBox x:Name="SoundboardMonitorOutputPicker" DisplayMemberPath="Name"
-                   AutomationProperties.AutomationId="SoundboardMonitorOutputPicker" AutomationProperties.Name="Sortie du retour des sons"
-                   SelectionChanged="SoundboardMonitorDeviceChanged"/>
-         <DockPanel><TextBlock Text="Volume du retour"/><TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="{StaticResource MutedBrush}" Text="{Binding ElementName=SoundboardMonitorVolumeSlider, Path=Value, StringFormat={}{0:0} %}"/></DockPanel>
-         <Slider x:Name="SoundboardMonitorVolumeSlider" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True"
-                 AutomationProperties.AutomationId="SoundboardMonitorVolumeSlider" AutomationProperties.Name="Volume du retour des sons en pourcentage"
-                 ValueChanged="SoundboardMonitorVolumeChanged"/>
-        </StackPanel>
-        <TextBlock x:Name="SoundboardMonitorStatus" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,12"/>
            </StackPanel>
           </Expander>
          </Border>
@@ -452,6 +402,7 @@
          <Border Style="{StaticResource ConfigurationCard}">
           <StackPanel>
            <TextBlock Text="Gérer les profils" Style="{StaticResource ConfigurationHeading}"/>
+           <Button Content="Notifications de profil…" Click="OpenProfileNotificationsClick" HorizontalAlignment="Left"/>
         <StackPanel Margin="0,12,0,0">
          <TextBlock Text="Nom du profil" Foreground="{StaticResource MutedBrush}"/>
          <TextBox x:Name="ProfileName" MaxLength="60" ToolTip="Nom du profil à créer ou nouveau nom du profil actif" AutomationProperties.Name="Nom du profil"/>
@@ -540,17 +491,66 @@
       <Button x:Name="UpdateCheckButton" Content="Vérifier maintenant" Click="CheckUpdateClick" HorizontalAlignment="Left"/>
           </StackPanel>
          </Border>
+         <Border Style="{StaticResource ConfigurationCard}">
+        <StackPanel>
+         <TextBlock x:Name="BoardDetailsTitle" Text="Macropads" Style="{StaticResource ConfigurationHeading}"/>
+         <TextBlock x:Name="BoardConnectionStatus" AutomationProperties.AutomationId="BoardConnectionStatus" Text="Recherche du macropad…" TextWrapping="Wrap" Foreground="#B8B6C4" AutomationProperties.LiveSetting="Polite"/>
+         <Expander x:Name="BoardSettingsExpander" IsExpanded="False" Header="Mode de fonctionnement, profil et firmware" Margin="0,5,0,0">
+          <StackPanel>
+         <TextBlock x:Name="BoardFirmwareStatus" Text="Vérification du firmware…" TextWrapping="Wrap" Margin="0,6,0,8"/>
+         <StackPanel x:Name="BoardInputSettings" Visibility="Collapsed" Margin="0,0,0,10">
+          <CheckBox x:Name="BoardSerialCheck" Click="BoardSerialClick" Margin="0,0,0,5"><TextBlock Text="Gérer les touches de ce macropad dans DeckPilot" TextWrapping="Wrap"/></CheckBox>
+          <TextBlock x:Name="BoardInputHint" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
+          <StackPanel x:Name="BoardProfileSettings" Margin="0,8,0,0">
+           <TextBlock Text="Profil de ce macropad" Foreground="{StaticResource MutedBrush}"/>
+           <ComboBox x:Name="BoardProfilePicker" DisplayMemberPath="Name" SelectionChanged="BoardProfileChanged" AutomationProperties.Name="Profil de ce macropad"/>
+          </StackPanel>
+         </StackPanel>
+         <Button x:Name="CalibrateButton" Content="Calibrer les touches" Click="CalibrateClick" HorizontalAlignment="Left"/>
+         <Button x:Name="FirmwareButton" Content="Firmware du macropad…" AutomationProperties.AutomationId="OpenFirmware" Click="FirmwareClick" HorizontalAlignment="Left" Margin="0,8,0,6"/>
+          </StackPanel>
+         </Expander>
+         <Expander x:Name="BoardDiagnosticExpander" Header="Diagnostic USB et mises à jour">
+          <StackPanel Margin="0,6,0,0">
+           <TextBlock x:Name="BoardLinkDetails" Foreground="#A8A7B1" TextWrapping="Wrap" Margin="0,4,0,6"/>
+           <CheckBox x:Name="AutoFirmwareCheck" Click="AutoFirmwareClick" Margin="0,6,0,6"><TextBlock Text="Proposer les mises à jour du firmware" TextWrapping="Wrap"/></CheckBox>
+           <Button Content="Copier le diagnostic" Click="CopyDiagnosticClick" HorizontalAlignment="Left"/>
+          </StackPanel>
+         </Expander>
+        </StackPanel>
+       </Border>
+      <Expander x:Name="ActivityExpander" Header="Activité récente" Margin="0,0,0,8">
+       <StackPanel Margin="0,8,0,0">
+        <StackPanel x:Name="ActivityList"/>
+        <Button Content="Effacer l’historique" Click="ClearActivityClick" HorizontalAlignment="Left" Margin="0,8,0,0"/>
+       </StackPanel>
+      </Expander>
+
+         <Button Content="Modifier le profil clavier F13–F24" Click="ShowKeyboardProfilesClick" HorizontalAlignment="Left"/>
         </StackPanel>
        </ScrollViewer>
       </TabItem>
      </TabControl>
     </Grid>
    </Border>
-  </Grid>
   <Border Grid.Row="2" BorderBrush="{StaticResource LineBrush}" BorderThickness="0,1,0,0" Background="{DynamicResource PanelBrush}" Padding="16,0">
    <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
    <TextBlock x:Name="StatusText" Foreground="#BEBCC7" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" ToolTip="{Binding Text, RelativeSource={RelativeSource Self}}"/>
     <TextBlock x:Name="HeaderMicrophoneStatus" Grid.Column="1" Text="Micro : lecture de l’état…" Foreground="#BDBCC6" VerticalAlignment="Center" Margin="12,0,0,0"/>
+   </Grid>
+  </Border>
+  <Border x:Name="ReleaseNotesPanel" Grid.Row="1" Panel.ZIndex="10" Visibility="Collapsed"
+          Background="{DynamicResource PanelBrush}" BorderBrush="{DynamicResource AccentBrush}" BorderThickness="1"
+          CornerRadius="12" Margin="20" Padding="20" MaxWidth="760" MaxHeight="560"
+          HorizontalAlignment="Center" VerticalAlignment="Center" KeyboardNavigation.TabNavigation="Cycle">
+   <Grid>
+    <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+    <TextBlock x:Name="ReleaseNotesTitle" FontSize="21" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,14"/>
+    <ScrollViewer x:Name="ReleaseNotesScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto">
+     <TextBlock x:Name="ReleaseNotesText" TextWrapping="Wrap" FontSize="14" LineHeight="22"/>
+    </ScrollViewer>
+    <Button x:Name="CloseReleaseNotesButton" Grid.Row="2" Content="Continuer" Click="CloseReleaseNotesClick"
+            HorizontalAlignment="Right" MinHeight="42" Margin="0,14,0,0" IsCancel="True"/>
    </Grid>
   </Border>
   <Border x:Name="CalibrationOverlay" Grid.RowSpan="3" Background="{DynamicResource AppBackgroundBrush}" Visibility="Collapsed" Padding="24">

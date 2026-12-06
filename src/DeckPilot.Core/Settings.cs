@@ -152,6 +152,7 @@ public sealed class Settings
     public DateTimeOffset FirmwareSnoozedUntil { get; set; }
     public string PreferredBoardDeviceId { get; set; } = "";
     public Dictionary<string, BoardBinding> BoardBindings { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    public string LastSeenRelease { get; set; } = "";
     public bool AutoCheckUpdates { get; set; } = true;
     public bool ReduceMotion { get; set; }
     public ProfileOverlaySettings ProfileOverlay { get; set; } = new();
@@ -186,7 +187,7 @@ public sealed class Settings
     }
     public void Validate()
     {
-        if (Theme is null || !Theme.IsValid() || Soundboard is null || !Soundboard.IsValid() || Streaming is null || !Streaming.IsValid() || ProfileOverlay is null || !ProfileOverlay.IsValid() || WindowPlacement is null || !WindowPlacement.IsValid() || PreferredBoardDeviceId is null || PreferredBoardDeviceId.Length > 512 || Version != 1 || LayoutColumns is not (3 or 4) || Profiles is null || Profiles.Count == 0 ||
+        if (LastSeenRelease is null || LastSeenRelease.Length > 64 || Theme is null || !Theme.IsValid() || Soundboard is null || !Soundboard.IsValid() || Streaming is null || !Streaming.IsValid() || ProfileOverlay is null || !ProfileOverlay.IsValid() || WindowPlacement is null || !WindowPlacement.IsValid() || PreferredBoardDeviceId is null || PreferredBoardDeviceId.Length > 512 || Version != 1 || LayoutColumns is not (3 or 4) || Profiles is null || Profiles.Count == 0 ||
             Profiles.Any(p => p is null || string.IsNullOrWhiteSpace(p.Name) || p.Id == Guid.Empty ||
                 p.Buttons is null || p.Buttons.Count != 12 || p.Buttons.Any(b => b is null ||
                     !b.IsValid())) ||

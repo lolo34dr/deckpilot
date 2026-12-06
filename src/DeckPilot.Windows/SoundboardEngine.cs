@@ -20,7 +20,8 @@ internal sealed record AudioEndpoint(string Id, string Name, bool IsVirtualCable
 internal sealed record SoundboardEndpointSnapshot(
     IReadOnlyList<AudioEndpoint> Microphones,
     IReadOnlyList<AudioEndpoint> Outputs,
-    string Error = "");
+    string Error = "",
+    string? DefaultOutputId = null);
 
 // The selected playback endpoint must be the input side of a virtual audio cable.
 // Its capture side can then be selected as a microphone in Discord or a game.
@@ -69,6 +70,7 @@ internal sealed class SoundboardEngine : IDisposable
     private volatile bool stopping;
     public event Action? StateChanged;
     public bool IsRunning => playback != null;
+    public bool IsMonitorRunning => monitorPlayback != null;
     public string? MonitorError { get; private set; }
     public string? NoiseSuppressionError { get; private set; }
     public static SoundboardEndpointSnapshot DiscoverEndpoints()
@@ -76,7 +78,18 @@ internal sealed class SoundboardEngine : IDisposable
         try
         {
             using var enumerator = new MMDeviceEnumerator();
-            return new(Endpoints(enumerator, DataFlow.Capture), Endpoints(enumerator, DataFlow.Render));
+            string? defaultOutputId = null;
+            try
+            {
+                using var output = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia);
+                defaultOutputId = output.ID;
+            }
+            catch (COMException ex) when (ex.HResult == unchecked((int)0x80070490))
+            {
+                // Windows has no default playback device.
+            }
+            return new(Endpoints(enumerator, DataFlow.Capture), Endpoints(enumerator, DataFlow.Render),
+                DefaultOutputId: defaultOutputId);
         }
         catch (Exception ex)
         {

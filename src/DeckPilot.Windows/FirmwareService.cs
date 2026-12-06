@@ -117,12 +117,8 @@ public static class FirmwareService
     public static FirmwareIdentity? Identify(FirmwareDevice device)
     {
         if (device.Bootloader) return null;
-        try
-        {
-            using var transport = new SerialBoardTransport(device.Port);
-            return new BoardProtocolClient(transport).Identify(CancellationToken.None);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or TimeoutException or InvalidOperationException) { return null; }
+        using var transport = new SerialBoardTransport(device.Port);
+        return new BoardProtocolClient(transport).IdentifyOptional(CancellationToken.None);
     }
 
     public static async Task FlashAsync(FirmwareDevice selected, PreparedFirmware package, IProgress<string> progress)
@@ -169,7 +165,12 @@ public static class FirmwareService
         var runtime = await WaitForDeviceAsync(device.Location, false, TimeSpan.FromSeconds(25));
         for (int attempt = 0; attempt < 6; attempt++)
         {
-            var health = await Task.Run(() => Identify(runtime));
+            FirmwareIdentity? health = null;
+            try { health = await Task.Run(() => Identify(runtime)); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or InvalidOperationException)
+            {
+                // Windows may expose the runtime port before it is ready to open.
+            }
             if (health?.Version == package.Manifest.Version) { progress.Report($"Firmware {health.Version} installé et identifié. Vos profils et votre calibrage sont conservés."); return; }
             await Task.Delay(500);
         }

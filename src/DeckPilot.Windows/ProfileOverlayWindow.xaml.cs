@@ -63,7 +63,15 @@ public partial class ProfileOverlayWindow : Window
         UpdateLayout();
         Place(screen, settings);
         int current = revision;
-        Dispatcher.BeginInvoke(() => { if (current == revision && IsVisible) Place(screen, settings); }, DispatcherPriority.Loaded);
+        Dispatcher.BeginInvoke(() =>
+        {
+            if (current != revision || !IsVisible) return;
+            try { Place(screen, settings); }
+            catch (Win32Exception)
+            {
+                // A display may disappear between the initial placement and the DPI update.
+            }
+        }, DispatcherPriority.Loaded);
 
         if (reducedMotion) Opacity = 1;
         else BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(170)) { FillBehavior = FillBehavior.Stop });
