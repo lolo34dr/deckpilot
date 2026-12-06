@@ -66,8 +66,8 @@ internal static class Program
             LayoutWindow(window, 1440, 900);
             var viewport = Find<ScrollViewer>(window, "DeckEditorScroll");
             var overview = Find<StackPanel>(window, "BoardOverviewPanel");
-            Expect(viewport.ViewportWidth > 950 && overview.ActualWidth >= viewport.ViewportWidth - 30 && cards.Columns == 2,
-                "Two macropads must use the available width and appear side by side.");
+            Expect(viewport.ViewportWidth > 950 && overview.ActualWidth >= viewport.ViewportWidth - overview.Margin.Left - overview.Margin.Right - 2 && cards.Columns == 2,
+                $"Two macropads must fit beside the library. Viewport={viewport.ViewportWidth}, overview={overview.ActualWidth}, columns={cards.Columns}.");
             LayoutWindow(window, 720, 820);
             Expect(cards.Columns == 1, "A narrow window must place the macropads in one column.");
             Invoke(window, "ResizeBoardCards", 1100d);
