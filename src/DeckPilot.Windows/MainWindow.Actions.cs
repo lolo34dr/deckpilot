@@ -201,7 +201,7 @@ public partial class MainWindow
         ActionSearchStatus.Visibility = searching ? Visibility.Visible : Visibility.Collapsed;
         ActionCatalog.Visibility = searching ? Visibility.Collapsed : Visibility.Visible;
         ActionSearchResults.Visibility = searching ? Visibility.Visible : Visibility.Collapsed;
-        if (!searching) { ActionSearchResults.Children.Clear(); renderedSearchResults = ""; ActionSearchStatus.Text = "Actions ou applications · Glissez-les sur une touche."; return; }
+        if (!searching) { ActionSearchResults.Children.Clear(); renderedSearchResults = ""; ActionSearchStatus.Text = ""; return; }
         var results = ActionSearch.Find(query, actionApplications);
         string signature = JsonSerializer.Serialize(results);
         if (signature != renderedSearchResults)
@@ -214,14 +214,14 @@ public partial class MainWindow
                 content.Children.Add(new Image { Width = 18, Height = 18, VerticalAlignment = VerticalAlignment.Center, Source = preset.Action.Kind == ActionKind.Application ? ApplicationIcons.ForTarget(preset.Action.Target) : VectorIcons.ForKind(preset.Action.Kind) });
                 var text = new TextBlock { Text = preset.Name, TextWrapping = TextWrapping.Wrap, VerticalAlignment = VerticalAlignment.Center };
                 Grid.SetColumn(text, 1); content.Children.Add(text);
-                var button = new Button { Content = content, Padding = new Thickness(8, 9, 8, 9), Margin = new Thickness(0, 0, 0, 4), HorizontalContentAlignment = HorizontalAlignment.Stretch, ToolTip = preset.Details };
+                var button = new Button { Content = content, Style = (Style)FindResource("ActionLibraryRow"), HorizontalContentAlignment = HorizontalAlignment.Stretch, ToolTip = preset.Details };
                 System.Windows.Automation.AutomationProperties.SetName(button, preset.Name);
                 button.Click += (_, _) => { if (Environment.TickCount64 >= ignoreClickUntil) AssignAction(selected, preset.Action, true); };
                 WireDragSource(button, () => new(preset.Action.Copy())); ActionSearchResults.Children.Add(button);
             }
             renderedSearchResults = signature;
         }
-        ActionSearchStatus.Text = $"{results.Count} résultat(s)" + (applicationsLoading ? " · Recherche des applications…" : applicationSearchWarning.Length > 0 ? " · " + applicationSearchWarning : " · Cliquez ou glissez sur une touche.");
+        ActionSearchStatus.Text = $"{results.Count} résultat(s)" + (applicationsLoading ? " · Recherche des applications…" : applicationSearchWarning.Length > 0 ? " · " + applicationSearchWarning : "");
     }
     private void RefreshStartupState()
     {

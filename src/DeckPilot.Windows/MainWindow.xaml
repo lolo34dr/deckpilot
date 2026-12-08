@@ -3,7 +3,7 @@
  <Window.Resources>
   <Style x:Key="ConfigurationCard" TargetType="Border">
    <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
-   <Setter Property="BorderBrush" Value="#53505D"/>
+   <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
    <Setter Property="BorderThickness" Value="1"/>
    <Setter Property="CornerRadius" Value="10"/>
    <Setter Property="Padding" Value="14"/>
@@ -16,24 +16,11 @@
    <Setter Property="AutomationProperties.HeadingLevel" Value="Level2"/>
    <Setter Property="Margin" Value="0,0,0,8"/>
   </Style>
-  <Style x:Key="EditorSaveButton" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-   <Setter Property="Background" Value="#AEC0CC"/><Setter Property="BorderBrush" Value="#AEC0CC"/>
-   <Setter Property="Foreground" Value="#101820"/><Setter Property="FontWeight" Value="SemiBold"/>
-   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-    <Border x:Name="Chrome" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="4" Padding="{TemplateBinding Padding}">
-     <TextBlock Text="{TemplateBinding Content}" Foreground="{TemplateBinding Foreground}" FontWeight="{TemplateBinding FontWeight}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-    </Border>
-    <ControlTemplate.Triggers>
-     <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Chrome" Property="Background" Value="#C6D4DE"/></Trigger>
-     <Trigger Property="IsPressed" Value="True"><Setter TargetName="Chrome" Property="Background" Value="#94AAB9"/></Trigger>
-     <Trigger Property="IsEnabled" Value="False"><Setter TargetName="Chrome" Property="Opacity" Value="0.4"/></Trigger>
-    </ControlTemplate.Triggers>
-   </ControlTemplate></Setter.Value></Setter>
-  </Style>
   <Style x:Key="ActionLibraryRow" TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
-   <Setter Property="Height" Value="40"/><Setter Property="Margin" Value="0"/><Setter Property="Padding" Value="10,6"/>
+   <Setter Property="MinHeight" Value="40"/><Setter Property="Margin" Value="0,1"/>
+   <Setter Property="Background" Value="Transparent"/><Setter Property="BorderBrush" Value="Transparent"/><Setter Property="Padding" Value="10,6"/>
    <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Button">
-    <Border x:Name="Row" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
+    <Border x:Name="Row" CornerRadius="6" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" Padding="{TemplateBinding Padding}">
      <ContentPresenter VerticalAlignment="Center" HorizontalAlignment="Stretch"/>
     </Border>
     <ControlTemplate.Triggers>
@@ -51,7 +38,7 @@
     <StackPanel DockPanel.Dock="Left" Orientation="Horizontal" VerticalAlignment="Center">
      <Image Source="/Assets/DeckPilot.png" Width="30" Height="30" Margin="0,0,10,0"/>
      <TextBlock Text="DeckPilot" FontWeight="SemiBold" FontSize="21" VerticalAlignment="Center"/>
-     <TextBlock x:Name="VersionLabel" Foreground="#D9CFF6" FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center"/>
+     <TextBlock x:Name="VersionLabel" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center"/>
     </StackPanel>
     <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
      <Button Content="Nouveautés" Click="OpenReleaseNotesClick" MinHeight="42" Margin="0,0,8,0"/>
@@ -61,7 +48,7 @@
     </WrapPanel>
    </DockPanel>
   </Border>
-   <Border x:Name="ConfigurationPanel" Grid.Row="1" Background="{DynamicResource PanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0" Padding="12,8">
+   <Border x:Name="ConfigurationPanel" Grid.Row="1" Background="{DynamicResource AppBackgroundBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="0" Padding="12,8">
     <Border.Resources>
      <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Setter Property="MinHeight" Value="40"/></Style>
      <Style TargetType="CheckBox" BasedOn="{StaticResource {x:Type CheckBox}}">
@@ -81,7 +68,7 @@
        <ControlTemplate TargetType="{x:Type TabControl}">
         <Grid SnapsToDevicePixels="True" KeyboardNavigation.TabNavigation="Local">
          <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-         <UniformGrid Rows="1" IsItemsHost="True" Margin="0,0,0,12" KeyboardNavigation.TabNavigation="Once"/>
+         <UniformGrid Rows="1" IsItemsHost="True" Background="{DynamicResource PanelBrush}" Margin="0,0,0,10" KeyboardNavigation.TabNavigation="Once"/>
          <ContentPresenter x:Name="PART_SelectedContentHost" Grid.Row="1" ContentSource="SelectedContent" SnapsToDevicePixels="{TemplateBinding SnapsToDevicePixels}"/>
         </Grid>
        </ControlTemplate>
@@ -93,22 +80,23 @@
         <Setter Property="Margin" Value="0"/>
         <Setter Property="Background" Value="Transparent"/>
         <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
-        <Setter Property="BorderBrush" Value="{StaticResource LineBrush}"/>
-        <Setter Property="BorderThickness" Value="0,0,0,2"/>
+        <Setter Property="BorderBrush" Value="Transparent"/>
+        <Setter Property="BorderThickness" Value="1"/>
         <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
         <Setter Property="FocusVisualStyle" Value="{StaticResource KeyboardFocus}"/>
         <Setter Property="Template">
          <Setter.Value>
           <ControlTemplate TargetType="{x:Type TabItem}">
-           <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="0" Padding="{TemplateBinding Padding}" Margin="0" SnapsToDevicePixels="True">
+           <Border Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="8" Padding="{TemplateBinding Padding}" Margin="3,0" SnapsToDevicePixels="True">
             <ContentPresenter ContentSource="Header" HorizontalAlignment="Center" VerticalAlignment="Center" RecognizesAccessKey="True"/>
            </Border>
           </ControlTemplate>
          </Setter.Value>
         </Setter>
         <Style.Triggers>
+         <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource CardBrush}"/></Trigger>
          <Trigger Property="IsSelected" Value="True">
-          <Setter Property="Background" Value="#393443"/>
+          <Setter Property="Background" Value="{DynamicResource CardBrush}"/>
           <Setter Property="Foreground" Value="#E7EDF1"/>
           <Setter Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
           <Setter Property="FontWeight" Value="SemiBold"/>
@@ -124,11 +112,10 @@
    <Grid MinWidth="550" Width="{Binding ViewportWidth, ElementName=DeckEditorScroll}">
     <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
          <StackPanel x:Name="BoardOverviewPanel" Visibility="Collapsed" MaxWidth="1450" SizeChanged="BoardOverviewSizeChanged" Margin="16,8,16,6">
-          <DockPanel Margin="0,4,0,2">
+          <DockPanel Margin="6,4,6,10">
          <TextBlock x:Name="BoardOverviewCount" DockPanel.Dock="Right" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center"/>
            <TextBlock x:Name="BoardOverviewTitle" Text="Votre macropad" FontSize="24" FontWeight="SemiBold"/>
           </DockPanel>
-          <TextBlock Text="Choisissez une touche, puis une action." TextWrapping="Wrap" Margin="0,5,0,10" Foreground="{StaticResource MutedBrush}" FontSize="14"/>
           <UniformGrid x:Name="BoardCardsPanel" Columns="1" AutomationProperties.Name="Macropads détectés"/>
          </StackPanel>
     <Grid Grid.Row="1" Margin="24,12,24,16">
@@ -167,21 +154,21 @@
      </Border>
 
     </Grid>
-    <Border x:Name="EditorPanel" Grid.Row="2" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="6" Background="{DynamicResource CardBrush}" Padding="16" Margin="24,0,24,24">
+    <Border x:Name="EditorPanel" Grid.Row="2" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="10" Background="{DynamicResource CardBrush}" Padding="18" Margin="24,0,24,24">
       <StackPanel>
        <Grid Margin="0,0,0,14">
         <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
         <StackPanel Margin="0,0,12,0">
-         <TextBlock x:Name="SelectedTitle" Focusable="True" KeyboardNavigation.IsTabStop="False" FontSize="16" FontWeight="SemiBold"/>
+         <TextBlock x:Name="SelectedTitle" Focusable="True" KeyboardNavigation.IsTabStop="False" FontSize="19" FontWeight="SemiBold"/>
          <TextBlock x:Name="SelectedKey" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" Margin="0,5,0,0"/>
          <TextBlock x:Name="EditorActionTitle" MaxWidth="175" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" FontSize="12" Margin="0,3,0,0"/>
         </StackPanel>
         <WrapPanel Grid.Column="1" VerticalAlignment="Top" HorizontalAlignment="Right">
          <Button x:Name="TestActionButton" Content="Tester" Click="TestActionClick" Padding="12,6" AutomationProperties.AutomationId="TestActionButton" ToolTip="Enregistre et exécute cette action sur ce PC, même sans la carte."/>
-         <Button x:Name="SaveActionButton" Style="{StaticResource EditorSaveButton}" Content="Enregistrer" Click="SaveClick" Padding="14,6" ToolTip="Les changements sont aussi enregistrés en changeant de touche ou de profil."/>
+         <Button x:Name="SaveActionButton" Style="{StaticResource PrimaryButton}" Content="Enregistrer" Click="SaveClick" Padding="14,6" ToolTip="Les changements sont aussi enregistrés en changeant de touche ou de profil."/>
         </WrapPanel>
        </Grid>
-       <Border Background="#22212A" BorderBrush="#555164" BorderThickness="1" CornerRadius="8" Padding="12,7" Margin="0,10,0,12">
+       <Border Background="{DynamicResource PanelBrush}" BorderBrush="{StaticResource LineBrush}" BorderThickness="1" CornerRadius="8" Padding="12,7" Margin="0,10,0,12">
         <StackPanel>
          <CheckBox x:Name="LongPressCheck" Content="Ajouter une action sur appui long" Click="LongPressClick"
                    MinHeight="32" FontWeight="SemiBold" Margin="0"/>
@@ -310,14 +297,29 @@
                  HorizontalAlignment="Stretch" VerticalAlignment="Stretch" ResizeDirection="Rows"
                  ResizeBehavior="PreviousAndNext" Background="#46424F" DragIncrement="1" KeyboardIncrement="12"
                  FocusVisualStyle="{StaticResource KeyboardFocus}" AutomationProperties.Name="Ajuster la hauteur des panneaux"/>
-   <Border x:Name="ActionLibraryPanel" Grid.Column="1" Padding="12,8" BorderBrush="{StaticResource LineBrush}" BorderThickness="1,0,0,0">
+   <Border x:Name="ActionLibraryPanel" Grid.Column="1" Padding="14,10" Background="{DynamicResource PanelBrush}" CornerRadius="10" BorderBrush="{StaticResource LineBrush}" BorderThickness="1">
     <Grid>
         <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="*"/></Grid.RowDefinitions>
-        <StackPanel Margin="0,4,6,4">
-         <TextBlock x:Name="ActionBoardTarget" FontSize="16" AutomationProperties.LiveSetting="Polite" FontWeight="SemiBold" TextWrapping="Wrap" Margin="0,0,0,4"/>
-         <Button Content="Réglages de la touche" Click="ShowKeyEditorClick" MinHeight="30" HorizontalAlignment="Left" Margin="0,0,0,6"/>
-         <TextBlock Text="Bibliothèque d’actions" Foreground="{StaticResource MutedBrush}"/>
-         <TextBox x:Name="ActionSearchBox" MinHeight="34" Margin="0,5,0,8" TextChanged="ActionSearchChanged" AutomationProperties.Name="Rechercher une action ou une application" ToolTip="Exemples : volume, Spotify, Discord ou le nom d’une application."/>
+        <StackPanel>
+         <TextBlock Text="Bibliothèque d’actions" Style="{StaticResource ConfigurationHeading}"/>
+         <DockPanel Margin="0,0,0,8">
+          <Button DockPanel.Dock="Right" Content="Modifier" AutomationProperties.Name="Réglages de la touche" Click="ShowKeyEditorClick" MinHeight="32" Margin="8,0,0,0" Padding="10,4">
+           <Button.Style><Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}"><Style.Triggers>
+            <Trigger Property="IsEnabled" Value="False"><Setter Property="Visibility" Value="Collapsed"/></Trigger>
+           </Style.Triggers></Style></Button.Style>
+          </Button>
+          <TextBlock x:Name="ActionBoardTarget" Foreground="{StaticResource MutedBrush}" VerticalAlignment="Center" AutomationProperties.LiveSetting="Polite" TextWrapping="Wrap"/>
+         </DockPanel>
+         <Grid Margin="0,0,0,8">
+          <TextBox x:Name="ActionSearchBox" MinHeight="38" Margin="0" VerticalContentAlignment="Center" TextChanged="ActionSearchChanged" AutomationProperties.Name="Rechercher une action ou une application" ToolTip="Rechercher une action ou une application (Ctrl+K)"/>
+          <TextBlock Text="Rechercher…" IsHitTestVisible="False" VerticalAlignment="Center" Margin="11,0" Foreground="{StaticResource MutedBrush}">
+           <TextBlock.Style><Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
+            <Setter Property="Visibility" Value="Collapsed"/><Style.Triggers>
+             <DataTrigger Binding="{Binding Text, ElementName=ActionSearchBox}" Value=""><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+            </Style.Triggers>
+           </Style></TextBlock.Style>
+          </TextBlock>
+         </Grid>
          <TextBlock x:Name="ActionSearchStatus" Visibility="Collapsed" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/>
         </StackPanel>
         <ScrollViewer x:Name="SidebarScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,4,6,8">
@@ -329,204 +331,203 @@
   </Grid>
       </TabItem>
       <TabItem x:Name="AudioTab" Header="A_udio" AutomationProperties.Name="Audio et soundboard">
-       <ScrollViewer x:Name="AudioScroll" HorizontalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto" Padding="0,4,6,8">
-        <StackPanel>
-       <Border Style="{StaticResource ConfigurationCard}">
-        <StackPanel>
-         <TextBlock Text="Audio Windows" Style="{StaticResource ConfigurationHeading}"/>
-         <TextBlock x:Name="MicrophoneStatus" Text="Recherche des micros…" TextWrapping="Wrap" AutomationProperties.AutomationId="MicrophoneStatus"/>
-         <Button x:Name="MicrophoneToggleButton" Content="Couper les micros" Click="ToggleMicrophoneClick" IsEnabled="False" Margin="0,8,0,6"/>
-         <TextBlock x:Name="CurrentAudioOutput" Text="Lecture de la sortie audio…" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
-        </StackPanel>
-       </Border>
+       <ScrollViewer x:Name="AudioScroll" HorizontalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="4,4,8,8">
+        <StackPanel MaxWidth="900" HorizontalAlignment="Stretch">
+         <Border Style="{StaticResource ConfigurationCard}">
+          <DockPanel>
+           <Button DockPanel.Dock="Right" x:Name="MicrophoneToggleButton" Content="Couper les micros" Click="ToggleMicrophoneClick" IsEnabled="False" VerticalAlignment="Center" Margin="12,0,0,0"/>
+           <StackPanel VerticalAlignment="Center">
+            <TextBlock Text="Audio Windows" Style="{StaticResource ConfigurationHeading}"/>
+            <TextBlock x:Name="MicrophoneStatus" Text="Recherche des micros…" TextWrapping="Wrap" AutomationProperties.AutomationId="MicrophoneStatus"/>
+            <TextBlock x:Name="CurrentAudioOutput" Text="Lecture de la sortie audio…" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"/>
+           </StackPanel>
+          </DockPanel>
+         </Border>
          <Border Style="{StaticResource ConfigurationCard}">
           <StackPanel>
-        <TextBlock Text="Écouter le soundboard" Style="{StaticResource ConfigurationHeading}"/>
-        <CheckBox x:Name="SoundboardMonitorCheck" AutomationProperties.AutomationId="SoundboardMonitorCheck"
-                  Content="Écouter les sons dans le casque ou les haut-parleurs" Checked="SoundboardMonitorChanged" Unchecked="SoundboardMonitorChanged"/>
-        <StackPanel IsEnabled="{Binding ElementName=SoundboardMonitorCheck, Path=IsChecked}">
-         <TextBlock Text="Sortie audio"/>
-         <ComboBox x:Name="SoundboardMonitorOutputPicker" DisplayMemberPath="Name"
-                   AutomationProperties.AutomationId="SoundboardMonitorOutputPicker" AutomationProperties.Name="Sortie du retour des sons"
-                   SelectionChanged="SoundboardMonitorDeviceChanged"/>
-         <DockPanel><TextBlock Text="Volume du retour"/><TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="{StaticResource MutedBrush}" Text="{Binding ElementName=SoundboardMonitorVolumeSlider, Path=Value, StringFormat={}{0:0} %}"/></DockPanel>
-         <Slider x:Name="SoundboardMonitorVolumeSlider" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True"
-                 AutomationProperties.AutomationId="SoundboardMonitorVolumeSlider" AutomationProperties.Name="Volume du retour des sons en pourcentage"
-                 ValueChanged="SoundboardMonitorVolumeChanged"/>
-        </StackPanel>
-        <TextBlock x:Name="SoundboardMonitorStatus" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,12"/>
+           <TextBlock Text="Retour casque" Style="{StaticResource ConfigurationHeading}"/>
+           <CheckBox x:Name="SoundboardMonitorCheck" AutomationProperties.AutomationId="SoundboardMonitorCheck"
+            Content="Écouter les sons sur cette sortie" Checked="SoundboardMonitorChanged" Unchecked="SoundboardMonitorChanged"/>
+           <StackPanel IsEnabled="{Binding ElementName=SoundboardMonitorCheck, Path=IsChecked}">
+            <TextBlock Text="Sortie audio"/>
+            <ComboBox x:Name="SoundboardMonitorOutputPicker" DisplayMemberPath="Name"
+             AutomationProperties.AutomationId="SoundboardMonitorOutputPicker" AutomationProperties.Name="Sortie du retour des sons"
+             SelectionChanged="SoundboardMonitorDeviceChanged"/>
+            <DockPanel><TextBlock Text="Volume du retour"/><TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="{StaticResource MutedBrush}" Text="{Binding ElementName=SoundboardMonitorVolumeSlider, Path=Value, StringFormat={}{0:0} %}"/></DockPanel>
+            <Slider x:Name="SoundboardMonitorVolumeSlider" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True"
+             AutomationProperties.AutomationId="SoundboardMonitorVolumeSlider" AutomationProperties.Name="Volume du retour des sons en pourcentage"
+             ValueChanged="SoundboardMonitorVolumeChanged"/>
+           </StackPanel>
+           <TextBlock x:Name="SoundboardMonitorStatus" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,12"/>
           </StackPanel>
          </Border>
          <Border Style="{StaticResource ConfigurationCard}">
           <StackPanel>
            <TextBlock Text="Micro virtuel" Style="{StaticResource ConfigurationHeading}"/>
-        <TextBlock Text="Choisis ton micro physique. DeckPilot envoie la voix et les sons vers VB-CABLE. Dans Discord ou le jeu, choisis CABLE Output comme microphone." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/>
-        <TextBlock Text="Microphone physique"/><ComboBox x:Name="SoundboardMicrophonePicker" AutomationProperties.Name="Microphone physique" DisplayMemberPath="Name" SelectionChanged="SoundboardDevicesChanged"/>
-        <Button x:Name="SoundboardDeviceRefreshButton" Content="Actualiser les périphériques" Click="RefreshSoundboardDevicesClick" HorizontalAlignment="Left"/>
-        <Button Content="Installer le pilote audio virtuel…" Click="InstallVirtualCableClick" HorizontalAlignment="Left"/>
-        <CheckBox x:Name="SoundboardAutoStartCheck" Content="Activer automatiquement avec DeckPilot" Checked="SoundboardAutoStartChanged" Unchecked="SoundboardAutoStartChanged"/>
-        <Button x:Name="SoundboardStartButton" Content="Activer le micro virtuel" Click="ToggleSoundboardClick" HorizontalAlignment="Left"/>
-        <TextBlock x:Name="SoundboardStatus" Text="Micro virtuel arrêté." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,5,0,10"/>
+           <TextBlock Text="Pour partager la voix et les sons, choisissez CABLE Output comme micro dans votre jeu ou votre application." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+           <TextBlock Text="Microphone physique"/><ComboBox x:Name="SoundboardMicrophonePicker" AutomationProperties.Name="Microphone physique" DisplayMemberPath="Name" SelectionChanged="SoundboardDevicesChanged"/>
+           <WrapPanel>
+            <Button x:Name="SoundboardDeviceRefreshButton" Content="Actualiser les périphériques" Click="RefreshSoundboardDevicesClick" HorizontalAlignment="Left"/>
+            <Button Content="Installer VB-CABLE…" Click="InstallVirtualCableClick" HorizontalAlignment="Left"/>
+           </WrapPanel>
+           <CheckBox x:Name="SoundboardAutoStartCheck" Content="Activer automatiquement avec DeckPilot" Checked="SoundboardAutoStartChanged" Unchecked="SoundboardAutoStartChanged"/>
+           <Button x:Name="SoundboardStartButton" MinHeight="40" Style="{StaticResource PrimaryButton}" Content="Activer le micro virtuel" Click="ToggleSoundboardClick" HorizontalAlignment="Left"/>
+           <TextBlock x:Name="SoundboardStatus" Text="Micro virtuel arrêté." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,5,0,10"/>
+           <Expander x:Name="SoundboardExpander" Header="Réduction du bruit du micro">
+            <StackPanel Margin="0,8,0,0">
+             <CheckBox x:Name="SoundboardNoiseSuppressionCheck" AutomationProperties.AutomationId="SoundboardNoiseSuppressionCheck"
+              Content="Filtrer le bruit du microphone" Checked="SoundboardNoiseSuppressionChanged" Unchecked="SoundboardNoiseSuppressionChanged"/>
+             <StackPanel IsEnabled="{Binding ElementName=SoundboardNoiseSuppressionCheck, Path=IsChecked}">
+              <DockPanel LastChildFill="False"><TextBlock Text="Intensité"/><TextBlock DockPanel.Dock="Right" Text="{Binding ElementName=SoundboardNoiseSuppressionSlider, Path=Value, StringFormat={}{0:0}%}" Foreground="{StaticResource MutedBrush}"/></DockPanel>
+              <Slider x:Name="SoundboardNoiseSuppressionSlider" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True"
+               AutomationProperties.AutomationId="SoundboardNoiseSuppressionSlider" AutomationProperties.Name="Intensité de la réduction de bruit"
+               ValueChanged="SoundboardNoiseSuppressionStrengthChanged"/>
+             </StackPanel>
+             <TextBlock x:Name="SoundboardNoiseSuppressionStatus" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,12"/>
+            </StackPanel>
+           </Expander>
           </StackPanel>
          </Border>
          <Border Style="{StaticResource ConfigurationCard}">
           <StackPanel>
-           <TextBlock Text="Bibliothèque de sons" Style="{StaticResource ConfigurationHeading}"/>
-        <Button Content="Ajouter un son MP3 ou WAV…" Click="AddSoundClipClick" HorizontalAlignment="Left"/>
-        <StackPanel x:Name="SoundboardClipList"/>
+           <DockPanel>
+            <Button DockPanel.Dock="Right" Content="Ajouter un son…" ToolTip="Ajouter un fichier MP3 ou WAV" Click="AddSoundClipClick" Margin="12,0,0,0"/>
+            <TextBlock Text="Bibliothèque de sons" Style="{StaticResource ConfigurationHeading}" VerticalAlignment="Center" Margin="0"/>
+           </DockPanel>
+           <StackPanel x:Name="SoundboardClipList" Margin="0,6,0,0"/>
           </StackPanel>
-         </Border>
-         <Border Style="{StaticResource ConfigurationCard}">
-          <Expander x:Name="SoundboardExpander" Header="Filtre du microphone">
-           <StackPanel Margin="0,8,0,0">
-        <TextBlock Text="Réduction de bruit" FontWeight="SemiBold" Margin="0,0,0,4"/>
-        <CheckBox x:Name="SoundboardNoiseSuppressionCheck" AutomationProperties.AutomationId="SoundboardNoiseSuppressionCheck"
-                  Content="Filtrer le bruit du microphone" Checked="SoundboardNoiseSuppressionChanged" Unchecked="SoundboardNoiseSuppressionChanged"/>
-        <StackPanel IsEnabled="{Binding ElementName=SoundboardNoiseSuppressionCheck, Path=IsChecked}">
-         <DockPanel LastChildFill="False"><TextBlock Text="Intensité"/><TextBlock DockPanel.Dock="Right" Text="{Binding ElementName=SoundboardNoiseSuppressionSlider, Path=Value, StringFormat={}{0:0}%}" Foreground="{StaticResource MutedBrush}"/></DockPanel>
-         <DockPanel LastChildFill="False"><TextBlock Text="Léger"/><TextBlock DockPanel.Dock="Right" Text="Fort" Foreground="{StaticResource MutedBrush}"/></DockPanel>
-         <Slider x:Name="SoundboardNoiseSuppressionSlider" Minimum="0" Maximum="100" SmallChange="1" LargeChange="10" TickFrequency="1" IsSnapToTickEnabled="True"
-                 AutomationProperties.AutomationId="SoundboardNoiseSuppressionSlider" AutomationProperties.Name="Intensité de la réduction de bruit"
-                 ValueChanged="SoundboardNoiseSuppressionStrengthChanged"/>
-        </StackPanel>
-        <TextBlock x:Name="SoundboardNoiseSuppressionStatus" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,2,0,12"/>
-           </StackPanel>
-          </Expander>
          </Border>
         </StackPanel>
        </ScrollViewer>
       </TabItem>
       <TabItem x:Name="SettingsTab" Header="_Réglages" AutomationProperties.Name="Réglages et profils">
-       <ScrollViewer x:Name="SettingsScroll" HorizontalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="0,4,6,8">
-        <StackPanel>
+       <ScrollViewer x:Name="SettingsScroll" HorizontalContentAlignment="Stretch" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled" Padding="4,4,8,8">
+        <StackPanel MaxWidth="900" HorizontalAlignment="Stretch">
          <Border Style="{StaticResource ConfigurationCard}">
           <StackPanel>
-           <TextBlock Text="Gérer les profils" Style="{StaticResource ConfigurationHeading}"/>
-           <Button Content="Notifications de profil…" Click="OpenProfileNotificationsClick" HorizontalAlignment="Left"/>
-        <StackPanel Margin="0,12,0,0">
-         <TextBlock Text="Nom du profil" Foreground="{StaticResource MutedBrush}"/>
-         <TextBox x:Name="ProfileName" MaxLength="60" ToolTip="Nom du profil à créer ou nouveau nom du profil actif" AutomationProperties.Name="Nom du profil"/>
-         <WrapPanel><Button Content="Créer" Click="CreateProfile"/><Button Content="Dupliquer" Click="DuplicateProfile"/><Button Content="Renommer" Click="RenameProfile"/><Button Content="Supprimer" Click="DeleteProfile"/></WrapPanel>
-        <Expander x:Name="ProfilesExpander" Header="Modèles, import et sauvegardes">
-         <StackPanel Margin="0,8,0,0">
-         <TextBlock Text="Partir d’un modèle" FontWeight="SemiBold"/>
-         <TextBlock Text="Ajoute un nouveau profil prêt à personnaliser." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,5,0,2"/>
-         <ComboBox x:Name="ProfileTemplatePicker" DisplayMemberPath="Name" AutomationProperties.Name="Modèle de profil"/>
-         <Button x:Name="AddTemplateButton" Content="Ajouter le modèle" Click="AddTemplateClick" HorizontalAlignment="Left"/>
-         <WrapPanel><Button x:Name="ImportProfilesButton" Content="Importer…" Click="ImportProfilesClick"/><Button x:Name="ExportProfileButton" Content="Exporter ce profil…" Click="ExportProfileClick"/></WrapPanel>
-         <Button x:Name="ExportAllProfilesButton" Content="Exporter tous les profils…" Click="ExportAllProfilesClick" HorizontalAlignment="Left"/>
-         <Button x:Name="RestoreProfilesButton" Content="Restaurer une sauvegarde…" Click="RestoreProfilesClick" HorizontalAlignment="Left"/>
-         <TextBlock Text="20 sauvegardes automatiques des profils, avant chaque modification enregistrée. Le calibrage reste sur ce PC." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
-         </StackPanel>
-        </Expander>
-        </StackPanel>
-          </StackPanel>
-         </Border>
-         <Border Style="{StaticResource ConfigurationCard}">
-          <StackPanel>
-           <TextBlock Text="Accessibilité" Style="{StaticResource ConfigurationHeading}"/>
-      <CheckBox x:Name="ReduceMotionCheck" Content="Réduire les animations" Checked="ReduceMotionChanged" Unchecked="ReduceMotionChanged"/>
-          </StackPanel>
-         </Border>
-         <Border Style="{StaticResource ConfigurationCard}">
-          <Expander x:Name="PreferencesExpander" Header="Couleurs de l’interface" AutomationProperties.AutomationId="ApplicationPreferences">
-           <StackPanel Margin="0,8,0,0">
-      <TextBlock Text="Choisissez précisément chaque couleur, avec le sélecteur ou son code." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/>
-      <TextBlock Text="Fond de l’application" Foreground="{StaticResource MutedBrush}"/>
-      <Grid Margin="0,3,0,8">
-       <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-       <Border x:Name="ThemeBackgroundSwatch" Width="20" Height="20" CornerRadius="4" BorderBrush="#AEB5C0" BorderThickness="1" VerticalAlignment="Center"/>
-       <TextBox x:Name="ThemeBackgroundInput" Grid.Column="1" MaxLength="7" Margin="6,0,6,0" TextChanged="ThemeColorCodeChanged" AutomationProperties.Name="Code couleur du fond"/>
-       <Button x:Name="ThemeBackgroundPaletteButton" Grid.Column="2" Content="Palette…" Click="ChooseThemeBackgroundClick" ToolTip="Choisir une couleur précise dans la palette Windows" AutomationProperties.Name="Choisir la couleur du fond"/>
-      </Grid>
-      <TextBlock Text="Panneaux" Foreground="{StaticResource MutedBrush}"/>
-      <Grid Margin="0,3,0,8">
-       <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-       <Border x:Name="ThemePanelSwatch" Width="20" Height="20" CornerRadius="4" BorderBrush="#AEB5C0" BorderThickness="1" VerticalAlignment="Center"/>
-       <TextBox x:Name="ThemePanelInput" Grid.Column="1" MaxLength="7" Margin="6,0,6,0" TextChanged="ThemeColorCodeChanged" AutomationProperties.Name="Code couleur des panneaux"/>
-       <Button x:Name="ThemePanelPaletteButton" Grid.Column="2" Content="Palette…" Click="ChooseThemePanelClick" ToolTip="Choisir une couleur précise dans la palette Windows" AutomationProperties.Name="Choisir la couleur des panneaux"/>
-      </Grid>
-      <TextBlock Text="Couleur d’accent" Foreground="{StaticResource MutedBrush}"/>
-      <Grid Margin="0,3,0,8">
-       <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-       <Border x:Name="ThemeAccentSwatch" Width="20" Height="20" CornerRadius="4" BorderBrush="#AEB5C0" BorderThickness="1" VerticalAlignment="Center"/>
-       <TextBox x:Name="ThemeAccentInput" Grid.Column="1" MaxLength="7" Margin="6,0,6,0" TextChanged="ThemeColorCodeChanged" AutomationProperties.Name="Code couleur de l’accent"/>
-       <Button x:Name="ThemeAccentPaletteButton" Grid.Column="2" Content="Palette…" Click="ChooseThemeAccentClick" ToolTip="Choisir une couleur précise dans la palette Windows" AutomationProperties.Name="Choisir la couleur d’accent"/>
-      </Grid>
-      <Button x:Name="ApplyThemeButton" Content="Appliquer les couleurs" Click="ApplyThemeClick" HorizontalAlignment="Left" Margin="0,2,0,4"/>
+           <DockPanel>
+            <Button DockPanel.Dock="Right" Content="Notifications à l’écran…" Click="OpenProfileNotificationsClick" Margin="12,0,0,0"/>
+            <TextBlock Text="Profils" Style="{StaticResource ConfigurationHeading}" VerticalAlignment="Center" Margin="0"/>
+           </DockPanel>
+           <StackPanel Margin="0,12,0,0">
+            <TextBlock Text="Nom du profil" Foreground="{StaticResource MutedBrush}"/>
+            <TextBox x:Name="ProfileName" MaxLength="60" ToolTip="Nom du profil à créer ou nouveau nom du profil actif" AutomationProperties.Name="Nom du profil"/>
+            <WrapPanel><Button Content="Créer" Click="CreateProfile"/><Button Content="Dupliquer" Click="DuplicateProfile"/><Button Content="Renommer" Click="RenameProfile"/><Button Content="Supprimer" Click="DeleteProfile"/></WrapPanel>
+            <Expander x:Name="ProfilesExpander" Header="Modèles, import et sauvegardes">
+             <StackPanel Margin="0,8,0,0">
+              <TextBlock Text="Partir d’un modèle" FontWeight="SemiBold"/>
+              <ComboBox x:Name="ProfileTemplatePicker" DisplayMemberPath="Name" AutomationProperties.Name="Modèle de profil"/>
+              <Button x:Name="AddTemplateButton" Content="Ajouter le modèle" Click="AddTemplateClick" HorizontalAlignment="Left"/>
+              <WrapPanel><Button x:Name="ImportProfilesButton" Content="Importer…" Click="ImportProfilesClick"/><Button x:Name="ExportProfileButton" Content="Exporter ce profil…" Click="ExportProfileClick"/></WrapPanel>
+              <Button x:Name="ExportAllProfilesButton" Content="Exporter tous les profils…" Click="ExportAllProfilesClick" HorizontalAlignment="Left"/>
+              <Button x:Name="RestoreProfilesButton" Content="Restaurer une sauvegarde…" Click="RestoreProfilesClick" HorizontalAlignment="Left"/>
+              <TextBlock Text="Les 20 dernières sauvegardes sont conservées. Le calibrage reste sur ce PC." TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
+             </StackPanel>
+            </Expander>
            </StackPanel>
-          </Expander>
+          </StackPanel>
+         </Border>
+         <Border Style="{StaticResource ConfigurationCard}">
+          <StackPanel>
+           <TextBlock x:Name="BoardDetailsTitle" Text="Macropads" Style="{StaticResource ConfigurationHeading}"/>
+           <TextBlock x:Name="BoardConnectionStatus" AutomationProperties.AutomationId="BoardConnectionStatus" Text="Recherche du macropad…" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}" AutomationProperties.LiveSetting="Polite"/>
+           <Expander x:Name="BoardSettingsExpander" IsExpanded="False" Header="Mode, profil et firmware" Margin="0,5,0,0">
+            <StackPanel>
+             <TextBlock x:Name="BoardFirmwareStatus" Text="Vérification du firmware…" TextWrapping="Wrap" Margin="0,6,0,8"/>
+             <StackPanel x:Name="BoardInputSettings" Visibility="Collapsed" Margin="0,0,0,10">
+              <CheckBox x:Name="BoardSerialCheck" Click="BoardSerialClick" Margin="0,0,0,5"><TextBlock Text="Gérer les touches de ce macropad dans DeckPilot" TextWrapping="Wrap"/></CheckBox>
+              <TextBlock x:Name="BoardInputHint" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
+              <StackPanel x:Name="BoardProfileSettings" Margin="0,8,0,0">
+               <TextBlock Text="Profil de ce macropad" Foreground="{StaticResource MutedBrush}"/>
+               <ComboBox x:Name="BoardProfilePicker" DisplayMemberPath="Name" SelectionChanged="BoardProfileChanged" AutomationProperties.Name="Profil de ce macropad"/>
+              </StackPanel>
+             </StackPanel>
+             <Button x:Name="CalibrateButton" Content="Calibrer les touches" Click="CalibrateClick" HorizontalAlignment="Left"/>
+             <Button x:Name="FirmwareButton" Content="Firmware du macropad…" AutomationProperties.AutomationId="OpenFirmware" Click="FirmwareClick" HorizontalAlignment="Left" Margin="0,8,0,6"/>
+            </StackPanel>
+           </Expander>
+           <Expander x:Name="BoardDiagnosticExpander" Header="Diagnostic USB et mises à jour">
+            <StackPanel Margin="0,6,0,0">
+             <TextBlock x:Name="BoardLinkDetails" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,4,0,6"/>
+             <CheckBox x:Name="AutoFirmwareCheck" Click="AutoFirmwareClick" Margin="0,6,0,6"><TextBlock Text="Proposer les mises à jour du firmware" TextWrapping="Wrap"/></CheckBox>
+             <Button Content="Copier le diagnostic" Click="CopyDiagnosticClick" HorizontalAlignment="Left"/>
+            </StackPanel>
+           </Expander>
+           <Button Content="Modifier le profil clavier F13–F24" Click="ShowKeyboardProfilesClick" HorizontalAlignment="Left"/>
+          </StackPanel>
+         </Border>
+         <Border Style="{StaticResource ConfigurationCard}">
+          <StackPanel>
+           <TextBlock Text="Apparence et accessibilité" Style="{StaticResource ConfigurationHeading}"/>
+           <CheckBox x:Name="ReduceMotionCheck" Content="Réduire les animations" Checked="ReduceMotionChanged" Unchecked="ReduceMotionChanged"/>
+           <Expander x:Name="PreferencesExpander" Header="Couleurs de l’interface" AutomationProperties.AutomationId="ApplicationPreferences">
+            <StackPanel Margin="0,8,0,0">
+             <TextBlock Text="Fond de l’application" Foreground="{StaticResource MutedBrush}"/>
+             <Grid Margin="0,3,0,8">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <Border x:Name="ThemeBackgroundSwatch" Width="20" Height="20" CornerRadius="4" BorderBrush="#AEB5C0" BorderThickness="1" VerticalAlignment="Center"/>
+              <TextBox x:Name="ThemeBackgroundInput" Grid.Column="1" MaxLength="7" Margin="6,0,6,0" TextChanged="ThemeColorCodeChanged" AutomationProperties.Name="Code couleur du fond"/>
+              <Button x:Name="ThemeBackgroundPaletteButton" Grid.Column="2" Content="Palette…" Click="ChooseThemeBackgroundClick" ToolTip="Choisir une couleur précise dans la palette Windows" AutomationProperties.Name="Choisir la couleur du fond"/>
+             </Grid>
+             <TextBlock Text="Panneaux" Foreground="{StaticResource MutedBrush}"/>
+             <Grid Margin="0,3,0,8">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <Border x:Name="ThemePanelSwatch" Width="20" Height="20" CornerRadius="4" BorderBrush="#AEB5C0" BorderThickness="1" VerticalAlignment="Center"/>
+              <TextBox x:Name="ThemePanelInput" Grid.Column="1" MaxLength="7" Margin="6,0,6,0" TextChanged="ThemeColorCodeChanged" AutomationProperties.Name="Code couleur des panneaux"/>
+              <Button x:Name="ThemePanelPaletteButton" Grid.Column="2" Content="Palette…" Click="ChooseThemePanelClick" ToolTip="Choisir une couleur précise dans la palette Windows" AutomationProperties.Name="Choisir la couleur des panneaux"/>
+             </Grid>
+             <TextBlock Text="Couleur d’accent" Foreground="{StaticResource MutedBrush}"/>
+             <Grid Margin="0,3,0,8">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="26"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <Border x:Name="ThemeAccentSwatch" Width="20" Height="20" CornerRadius="4" BorderBrush="#AEB5C0" BorderThickness="1" VerticalAlignment="Center"/>
+              <TextBox x:Name="ThemeAccentInput" Grid.Column="1" MaxLength="7" Margin="6,0,6,0" TextChanged="ThemeColorCodeChanged" AutomationProperties.Name="Code couleur de l’accent"/>
+              <Button x:Name="ThemeAccentPaletteButton" Grid.Column="2" Content="Palette…" Click="ChooseThemeAccentClick" ToolTip="Choisir une couleur précise dans la palette Windows" AutomationProperties.Name="Choisir la couleur d’accent"/>
+             </Grid>
+             <Button x:Name="ApplyThemeButton" Content="Appliquer les couleurs" Click="ApplyThemeClick" HorizontalAlignment="Left" Margin="0,2,0,4"/>
+            </StackPanel>
+           </Expander>
+          </StackPanel>
          </Border>
          <Border Style="{StaticResource ConfigurationCard}">
           <Expander x:Name="NotificationsExpander" AutomationProperties.AutomationId="NotificationsExpander" Header="Notifications à l’écran">
            <StackPanel Margin="0,8,0,0">
-      <CheckBox x:Name="ProfileOverlayEnabledCheck" Content="Afficher le profil et les sons à l’écran"/>
-      <TextBlock Text="Emplacement" Foreground="{StaticResource MutedBrush}"/>
-      <ComboBox x:Name="ProfileOverlayPositionPicker" DisplayMemberPath="Name" SelectionChanged="ProfileOverlayPositionChanged"
-                AutomationProperties.Name="Emplacement de la notification">
-       <ComboBox.ItemContainerStyle>
-        <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
-         <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
-        </Style>
-       </ComboBox.ItemContainerStyle>
-      </ComboBox>
-      <StackPanel x:Name="ProfileOverlayCustomPanel" Visibility="Collapsed">
-       <DockPanel><TextBlock Text="Horizontal" Foreground="{StaticResource MutedBrush}"/><TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="{StaticResource MutedBrush}" Text="{Binding ElementName=ProfileOverlayXSlider, Path=Value, StringFormat={}{0:0.0} %}"/></DockPanel>
-       <Slider x:Name="ProfileOverlayXSlider" Minimum="0" Maximum="100" SmallChange="0.1" LargeChange="1" TickFrequency="0.1" IsSnapToTickEnabled="True" AutoToolTipPlacement="TopLeft" AutomationProperties.Name="Position horizontale de la notification en pourcentage"/>
-       <DockPanel Margin="0,8,0,0"><TextBlock Text="Vertical" Foreground="{StaticResource MutedBrush}"/><TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="{StaticResource MutedBrush}" Text="{Binding ElementName=ProfileOverlayYSlider, Path=Value, StringFormat={}{0:0.0} %}"/></DockPanel>
-       <Slider x:Name="ProfileOverlayYSlider" Minimum="0" Maximum="100" SmallChange="0.1" LargeChange="1" TickFrequency="0.1" IsSnapToTickEnabled="True" AutoToolTipPlacement="TopLeft" AutomationProperties.Name="Position verticale de la notification en pourcentage"/>
-      </StackPanel>
-      <Button x:Name="ProfileOverlayPreviewButton" AutomationProperties.AutomationId="ProfileOverlayPreviewButton" Content="Enregistrer et prévisualiser" Click="SaveProfileOverlayClick" HorizontalAlignment="Left" Margin="0,6,0,6"/>
-      <TextBlock x:Name="ProfileOverlayHint" Text="Le profil actif ou le son joué s’affiche sur l’écran utilisé, y compris sur les jeux en fenêtre ou sans bordure. Le plein écran exclusif peut masquer la notification." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+            <CheckBox x:Name="ProfileOverlayEnabledCheck" Content="Afficher le profil et les sons à l’écran"/>
+            <TextBlock Text="Emplacement" Foreground="{StaticResource MutedBrush}"/>
+            <ComboBox x:Name="ProfileOverlayPositionPicker" DisplayMemberPath="Name" SelectionChanged="ProfileOverlayPositionChanged"
+             AutomationProperties.Name="Emplacement de la notification">
+            <ComboBox.ItemContainerStyle>
+            <Style TargetType="ComboBoxItem" BasedOn="{StaticResource {x:Type ComboBoxItem}}">
+               <Setter Property="AutomationProperties.Name" Value="{Binding Name}"/>
+              </Style>
+             </ComboBox.ItemContainerStyle>
+            </ComboBox>
+            <StackPanel x:Name="ProfileOverlayCustomPanel" Visibility="Collapsed">
+             <DockPanel><TextBlock Text="Horizontal" Foreground="{StaticResource MutedBrush}"/><TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="{StaticResource MutedBrush}" Text="{Binding ElementName=ProfileOverlayXSlider, Path=Value, StringFormat={}{0:0.0} %}"/></DockPanel>
+             <Slider x:Name="ProfileOverlayXSlider" Minimum="0" Maximum="100" SmallChange="0.1" LargeChange="1" TickFrequency="0.1" IsSnapToTickEnabled="True" AutoToolTipPlacement="TopLeft" AutomationProperties.Name="Position horizontale de la notification en pourcentage"/>
+             <DockPanel Margin="0,8,0,0"><TextBlock Text="Vertical" Foreground="{StaticResource MutedBrush}"/><TextBlock DockPanel.Dock="Right" HorizontalAlignment="Right" Foreground="{StaticResource MutedBrush}" Text="{Binding ElementName=ProfileOverlayYSlider, Path=Value, StringFormat={}{0:0.0} %}"/></DockPanel>
+             <Slider x:Name="ProfileOverlayYSlider" Minimum="0" Maximum="100" SmallChange="0.1" LargeChange="1" TickFrequency="0.1" IsSnapToTickEnabled="True" AutoToolTipPlacement="TopLeft" AutomationProperties.Name="Position verticale de la notification en pourcentage"/>
+            </StackPanel>
+            <Button x:Name="ProfileOverlayPreviewButton" AutomationProperties.AutomationId="ProfileOverlayPreviewButton" Content="Enregistrer et prévisualiser" Click="SaveProfileOverlayClick" HorizontalAlignment="Left" Margin="0,6,0,6"/>
+            <TextBlock x:Name="ProfileOverlayHint" Text="Le plein écran exclusif peut masquer la notification." Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/>
            </StackPanel>
           </Expander>
          </Border>
          <Border Style="{StaticResource ConfigurationCard}">
           <StackPanel>
-      <TextBlock Text="Démarrage et mises à jour" Style="{StaticResource ConfigurationHeading}"/>
-      <CheckBox x:Name="StartupCheck" Content="Lancer avec Windows" Click="StartupClick"/>
-      <TextBlock x:Name="StartupStatus" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
-      <CheckBox x:Name="AutoUpdateCheck" Content="Rechercher automatiquement" Click="AutoUpdateClick"/>
-      <TextBlock x:Name="UpdateStatus" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/>
-      <Button x:Name="UpdateCheckButton" Content="Vérifier maintenant" Click="CheckUpdateClick" HorizontalAlignment="Left"/>
+           <TextBlock Text="Démarrage et mises à jour" Style="{StaticResource ConfigurationHeading}"/>
+           <CheckBox x:Name="StartupCheck" Content="Lancer avec Windows" Click="StartupClick"/>
+           <TextBlock x:Name="StartupStatus" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,10"/>
+           <CheckBox x:Name="AutoUpdateCheck" Content="Rechercher les mises à jour automatiquement" Click="AutoUpdateClick"/>
+           <TextBlock x:Name="UpdateStatus" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,0,0,8"/>
+           <Button x:Name="UpdateCheckButton" Content="Vérifier maintenant" Click="CheckUpdateClick" HorizontalAlignment="Left"/>
           </StackPanel>
          </Border>
-         <Border Style="{StaticResource ConfigurationCard}">
-        <StackPanel>
-         <TextBlock x:Name="BoardDetailsTitle" Text="Macropads" Style="{StaticResource ConfigurationHeading}"/>
-         <TextBlock x:Name="BoardConnectionStatus" AutomationProperties.AutomationId="BoardConnectionStatus" Text="Recherche du macropad…" TextWrapping="Wrap" Foreground="#B8B6C4" AutomationProperties.LiveSetting="Polite"/>
-         <Expander x:Name="BoardSettingsExpander" IsExpanded="False" Header="Mode de fonctionnement, profil et firmware" Margin="0,5,0,0">
-          <StackPanel>
-         <TextBlock x:Name="BoardFirmwareStatus" Text="Vérification du firmware…" TextWrapping="Wrap" Margin="0,6,0,8"/>
-         <StackPanel x:Name="BoardInputSettings" Visibility="Collapsed" Margin="0,0,0,10">
-          <CheckBox x:Name="BoardSerialCheck" Click="BoardSerialClick" Margin="0,0,0,5"><TextBlock Text="Gérer les touches de ce macropad dans DeckPilot" TextWrapping="Wrap"/></CheckBox>
-          <TextBlock x:Name="BoardInputHint" TextWrapping="Wrap" Foreground="{StaticResource MutedBrush}"/>
-          <StackPanel x:Name="BoardProfileSettings" Margin="0,8,0,0">
-           <TextBlock Text="Profil de ce macropad" Foreground="{StaticResource MutedBrush}"/>
-           <ComboBox x:Name="BoardProfilePicker" DisplayMemberPath="Name" SelectionChanged="BoardProfileChanged" AutomationProperties.Name="Profil de ce macropad"/>
-          </StackPanel>
-         </StackPanel>
-         <Button x:Name="CalibrateButton" Content="Calibrer les touches" Click="CalibrateClick" HorizontalAlignment="Left"/>
-         <Button x:Name="FirmwareButton" Content="Firmware du macropad…" AutomationProperties.AutomationId="OpenFirmware" Click="FirmwareClick" HorizontalAlignment="Left" Margin="0,8,0,6"/>
+         <Expander x:Name="ActivityExpander" Header="Activité récente" Margin="0,0,0,8">
+          <StackPanel Margin="0,8,0,0">
+           <StackPanel x:Name="ActivityList"/>
+           <Button Content="Effacer l’historique" Click="ClearActivityClick" HorizontalAlignment="Left" Margin="0,8,0,0"/>
           </StackPanel>
          </Expander>
-         <Expander x:Name="BoardDiagnosticExpander" Header="Diagnostic USB et mises à jour">
-          <StackPanel Margin="0,6,0,0">
-           <TextBlock x:Name="BoardLinkDetails" Foreground="#A8A7B1" TextWrapping="Wrap" Margin="0,4,0,6"/>
-           <CheckBox x:Name="AutoFirmwareCheck" Click="AutoFirmwareClick" Margin="0,6,0,6"><TextBlock Text="Proposer les mises à jour du firmware" TextWrapping="Wrap"/></CheckBox>
-           <Button Content="Copier le diagnostic" Click="CopyDiagnosticClick" HorizontalAlignment="Left"/>
-          </StackPanel>
-         </Expander>
-        </StackPanel>
-       </Border>
-      <Expander x:Name="ActivityExpander" Header="Activité récente" Margin="0,0,0,8">
-       <StackPanel Margin="0,8,0,0">
-        <StackPanel x:Name="ActivityList"/>
-        <Button Content="Effacer l’historique" Click="ClearActivityClick" HorizontalAlignment="Left" Margin="0,8,0,0"/>
-       </StackPanel>
-      </Expander>
-
-         <Button Content="Modifier le profil clavier F13–F24" Click="ShowKeyboardProfilesClick" HorizontalAlignment="Left"/>
         </StackPanel>
        </ScrollViewer>
       </TabItem>

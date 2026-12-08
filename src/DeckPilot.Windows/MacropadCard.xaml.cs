@@ -11,7 +11,6 @@ namespace DeckPilot.Windows;
 internal partial class MacropadCard : UserControl
 {
     private readonly DeckKeyButton[] keys = new DeckKeyButton[12];
-    private static readonly Brush DefaultFrameBrush = new SolidColorBrush(Color.FromRgb(0x54, 0x50, 0x60));
     private bool firmwareRequired;
     public BoardLinkState Board { get; private set; }
     public event Action<BoardLinkState, int>? ConfigureRequested;
@@ -42,19 +41,18 @@ internal partial class MacropadCard : UserControl
     {
         Board = board;
         CardTitle.Text = title;
-        CardProfile.Text = usesKeyboardProfile ? $"Profil clavier · {profile?.Name}" : profile == null ? "Profil de touches · attribué au premier choix" : $"Profil de touches · {profile.Name}";
+        CardProfile.Text = usesKeyboardProfile ? $"Profil clavier · {profile?.Name}" : profile == null ? "Profil attribué au premier choix" : $"Profil · {profile.Name}";
         CardPort.Text = board.Device.Port;
-        if (editing) CardFrame.SetResourceReference(Border.BorderBrushProperty, "AccentBrush");
-        else CardFrame.BorderBrush = DefaultFrameBrush;
+        CardFrame.SetResourceReference(Border.BorderBrushProperty, editing ? "AccentBrush" : "LineBrush");
         AutomationProperties.SetName(this, $"{title} · {board.Device.Port}");
         AutomationProperties.SetAutomationId(this, $"Macropad{board.Device.Port}");
         bool supported = board.Info?.SupportsSerialInput == true;
         firmwareRequired = board.Info != null && !supported || board.Kind == BoardConnectionKind.Unidentified;
         CardStatus.Text = (board, binding?.Enabled) switch
         {
-            ({ SerialInput: true }, true) => "Connecté · Prêt à utiliser",
+            ({ SerialInput: true }, true) => "Mode DeckPilot actif",
             _ when firmwareRequired => "Mise à jour du firmware nécessaire",
-            _ when supported && binding?.Enabled != true => "Connecté · Mode clavier F13 à F24",
+            _ when supported && binding?.Enabled != true => "Mode clavier F13–F24",
             _ when supported && board.Message.StartsWith("Mode clavier", StringComparison.Ordinal) => "Activation du mode DeckPilot…",
             _ => board.Message
         };
@@ -63,8 +61,8 @@ internal partial class MacropadCard : UserControl
         int assigned = profile?.Buttons.Count(action => action.Kind != ActionKind.Passthrough) ?? 0;
         CardProgress.Text = shared ? $"{assigned} / 12 touches · Profil partagé"
             : $"{assigned} / 12 touches configurées";
-        CardModeCompact.Text = usesKeyboardProfile ? "Cette carte utilise le profil clavier F13–F24."
-            : binding?.Enabled != true ? "Choisir une touche active le mode DeckPilot. Les touches libres gardent leur touche F13–F24."
+        CardModeCompact.Text = usesKeyboardProfile ? ""
+            : binding?.Enabled != true ? "Choisir une touche active le mode DeckPilot."
             : shared ? "La prochaine modification créera un profil indépendant pour cette carte." : "";
         CardModeCompact.Visibility = CardModeCompact.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         bool editable = !firmwareOpen && (usesKeyboardProfile || supported || binding?.Enabled == true && profile != null);

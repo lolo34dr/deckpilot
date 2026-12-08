@@ -415,9 +415,10 @@ public partial class MainWindow : Window
         for (int i = 0; i < actionButtons.Count; i++)
         {
             bool selected = ActionSearch.LibraryOrder[i] == kind;
-            actionButtons[i].Background = selected ? Brush("#292336") : Brushes.Transparent;
-            actionButtons[i].BorderBrush = selected ? (Brush)FindResource("AccentBrush") : (Brush)FindResource("LineBrush");
-            actionButtons[i].BorderThickness = selected ? new Thickness(3, 0, 0, 0) : new Thickness(0, 0, 0, 1);
+            var button = actionButtons[i];
+            button.SetResourceReference(Control.BackgroundProperty, selected ? "CardBrush" : "PanelBrush");
+            button.SetResourceReference(Control.BorderBrushProperty, selected ? "AccentBrush" : "PanelBrush");
+            button.FontWeight = selected ? FontWeights.SemiBold : FontWeights.Normal;
         }
         ApplicationPanel.Visibility = kind == ActionKind.Application ? Visibility.Visible : Visibility.Collapsed;
         AdvancedOptionsExpander.Visibility = kind is ActionKind.Application or ActionKind.Folder or ActionKind.Website ? Visibility.Visible : Visibility.Collapsed;

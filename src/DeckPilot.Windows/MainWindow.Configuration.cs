@@ -29,7 +29,6 @@ public partial class MainWindow
         Grid.SetRow(ActionLibraryPanel, stacked ? 2 : 0);
         Grid.SetColumn(ActionLibraryPanel, stacked ? 0 : 1);
         Grid.SetColumnSpan(ActionLibraryPanel, stacked ? 2 : 1);
-        ActionLibraryPanel.BorderThickness = stacked ? new Thickness(0, 1, 0, 0) : new Thickness(1, 0, 0, 0);
     }
 
     private void ShowKeyEditorClick(object sender, RoutedEventArgs e)
