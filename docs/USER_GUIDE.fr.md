@@ -25,7 +25,7 @@ Le runtime .NET est inclus dans les téléchargements.
 3. Si nécessaire, complète la destination ou les options de l’action dans l’éditeur.
 4. Si les touches affichées ne correspondent pas aux boutons physiques, lance **Calibrer les touches** depuis la carte du macropad.
 
-Avec le firmware **1.2.0**, DeckPilot peut configurer deux cartes en même temps. Chaque carte garde son profil et son calibrage. Au premier choix d’action, DeckPilot active son mode pour la carte sélectionnée : les touches libres ne transmettent alors plus F13–F24. Repasse en mode clavier pour utiliser ces touches directement dans Windows.
+Avec le firmware **1.2.0**, DeckPilot peut configurer deux cartes en même temps. Chaque carte garde son profil et son calibrage. Au premier choix d’action, DeckPilot active son mode pour la carte sélectionnée. DeckPilot transmet l’appui et le relâchement des touches libres à Windows sous leur touche F13–F24 d’origine. Si une application exige une entrée matérielle, utilise le mode clavier.
 
 ## Profils et fonctionnement en arrière-plan
 
@@ -42,7 +42,7 @@ Les profils et calibrages sont stockés dans `%APPDATA%\DeckPilot\settings.json`
 ## Limites connues
 
 - L’écoute F13–F24 est globale à la session Windows ; les touches F13–F24 d’un autre clavier suivent donc la même configuration.
-- Certains jeux, anti-triches et programmes qui lisent directement les périphériques peuvent recevoir les touches interceptées. Les touches libres permettent de conserver l’usage clavier normal.
+- Certains jeux et programmes lisent directement les périphériques. Pour ces programmes, le mode clavier envoie les touches F13–F24 directement depuis la carte.
 - Windows peut bloquer l’envoi d’un raccourci vers une application lancée en administrateur. DeckPilot ne contourne pas cette restriction.
 
 Pour les schémas, la récupération du firmware et le test de deux appareils, consulte la [documentation firmware](../firmware/README.md). Pour préparer une carte ou vérifier ses 12 touches, consulte le guide [Atelier](FACTORY.md).

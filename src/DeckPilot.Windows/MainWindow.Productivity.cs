@@ -143,7 +143,7 @@ public partial class MainWindow
     {
         if (shortcutRecording) { CancelShortcutRecording(); return; }
         if (calibrating || firmwareOpen || (ActionKind)ActionPicker.SelectedIndex != ActionKind.Shortcut) return;
-        CancelPendingGestures();
+        CancelInputGestures();
         RecordShortcutButton.Focus();
         shortcutRecording = true;
         RecordShortcutButton.Content = "Annuler l’enregistrement";

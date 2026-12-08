@@ -437,7 +437,7 @@ public partial class MainWindow : Window
         TargetLabel.Text = kind == ActionKind.Website ? "Adresse du site" : kind == ActionKind.Folder ? "Chemin du dossier" : "Chemin du programme";
         ActionHelp.Text = kind switch
         {
-            ActionKind.Passthrough when CurrentEditingBinding() != null => "Choisissez une action dans la bibliothèque pour cette touche.",
+            ActionKind.Passthrough when CurrentEditingBinding() is { } binding => $"DeckPilot transmet {Calibration.KeyName(binding.KeyMap.Count == 12 ? binding.KeyMap[selected] : Calibration.FirstKey + selected)} à Windows tant que le bouton est maintenu.",
             ActionKind.Passthrough => settings.IsCalibrated ? "Cette touche F13–F24 reste libre. Attribuez-la directement dans votre jeu ou application." : "Le clavier F13–F24 fonctionne sans calibrage. Calibrez les positions pour que DeckPilot puisse exécuter vos actions personnalisées.",
             ActionKind.Application => "Choisissez une application installée, ou sélectionnez son fichier manuellement.",
             ActionKind.Folder => "Ouvre le dossier dans l’Explorateur Windows.",

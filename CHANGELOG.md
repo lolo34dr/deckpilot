@@ -4,6 +4,16 @@ Version history, with one section per release. Each section contains only the no
 
 The English source for an upcoming release is maintained in [`.github/release-notes.md`](.github/release-notes.md). Published release pages and downloads are available from [GitHub Releases](https://github.com/lolo34dr/deckpilot/releases).
 
+## [2.4.11](https://github.com/lolo34dr/deckpilot/releases/tag/v2.4.11)
+
+DeckPilot 2.4.11 restores free F13–F24 keys in DeckPilot mode.
+
+- All twelve free keys send their press and release to Windows for each connected macropad.
+- Disconnecting a device, changing its profile or leaving DeckPilot mode releases held keys. Simultaneous holds of the same key on two devices are handled independently.
+- The interface and user guides explain the behavior. Windows receives software input, so applications requiring direct hardware input may need keyboard mode.
+
+Firmware remains at 1.2.0; no flash is needed.
+
 ## [2.4.10](https://github.com/lolo34dr/deckpilot/releases/tag/v2.4.10)
 
 DeckPilot 2.4.10 unifies macropad configuration and improves profile and audio reliability.

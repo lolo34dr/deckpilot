@@ -40,6 +40,7 @@ public partial class MainWindow
         SystemEvents.PowerModeChanged += PowerChanged;
         Closed += (_, _) =>
         {
+            CancelSerialGestures();
             gestureTimer.Stop(); audioTimer.Stop(); gestures.CancelAll();
             SystemEvents.SessionSwitch -= SessionChanged; SystemEvents.PowerModeChanged -= PowerChanged;
         };

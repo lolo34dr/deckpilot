@@ -49,6 +49,32 @@ public static class ProfileGestureAudioChecks
             Expect(gestures.Begin(125, 1, new(), 1000) == null);
             Expect(gestures.Begin(125, 1, new() { Kind = ActionKind.Media }, 1000) != null);
         });
+        Check("Serial free keys preserve F17 down and up across two devices and disconnects", () =>
+        {
+            var events = new List<(int Key, bool Down)>();
+            var keys = new SerialFreeKeys((key, down) => { events.Add((key, down)); return true; });
+            int f17 = Calibration.FirstKey + 4;
+            keys.Press("first", 4);
+            keys.Press("FIRST", 4);
+            keys.Press("second", 4);
+            keys.ReleaseDevice("first");
+            Expect(events.SequenceEqual([(f17, true)]));
+            keys.Release("second", 4);
+            keys.Release("second", 4);
+            Expect(events.SequenceEqual([(f17, true), (f17, false)]));
+
+            keys.Press("first", 4);
+            keys.ReleaseDevice("first");
+            Expect(events.SequenceEqual([(f17, true), (f17, false), (f17, true), (f17, false)]));
+        });
+        Check("A refused serial free-key press does not send an unmatched release", () =>
+        {
+            var events = new List<bool>();
+            var keys = new SerialFreeKeys((_, down) => { events.Add(down); return false; });
+            keys.Press("first", 4);
+            keys.ReleaseDevice("first");
+            Expect(events.SequenceEqual([true]));
+        });
         Check("Invalid thresholds, free-key dual actions and nested gestures are refused", () =>
         {
             var settings = new Settings(); settings.ActiveProfile.Buttons[0] = Dual(1); Reject(settings.Validate);

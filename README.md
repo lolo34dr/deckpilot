@@ -44,7 +44,7 @@ It works with compatible Arduino Leonardo or Pro Micro boards that send **F13–
 1. Download and run **[DeckPilot-Setup.exe](https://github.com/lolo34dr/deckpilot/releases/latest/download/DeckPilot-Setup.exe)**. The .NET runtime is included.
 2. Connect the macropad, start DeckPilot and open **Macropads**. Each connected device has its own card on this page.
 3. Click a key on the card you want to configure, then choose an action from the library beside it. With two devices, choose a key on either card; their profiles stay separate. If the on-screen key order does not match the physical buttons, use **Calibrer les touches**.
-4. With firmware 1.2.0, the first assigned action enables DeckPilot mode for that device. Unassigned keys stop sending F13–F24 until you switch back to keyboard mode.
+4. With firmware 1.2.0, the first assigned action enables DeckPilot mode for that device. DeckPilot forwards free keys as their original F13–F24 keys in Windows.
 
 ## One page for macropads and actions
 

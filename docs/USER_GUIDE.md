@@ -41,7 +41,7 @@ The single-file executable extracts its bundled dependencies into the user's .NE
 
 | Action | Behavior |
 | --- | --- |
-| Free key | Passes F13–F24 through in keyboard mode. In DeckPilot mode, an unassigned key does nothing. |
+| Free key | Sends the original F13–F24 key. In DeckPilot mode, the app sends the press and release to Windows as software input. Apps that require hardware input may need keyboard mode. |
 | Application | Launches an installed application or a manually selected program or shortcut. |
 | Folder | Opens a folder in Windows Explorer. |
 | Website | Opens an HTTP or HTTPS address in your default browser. |

@@ -64,7 +64,7 @@ internal partial class MacropadCard : UserControl
         CardProgress.Text = shared ? $"{assigned} / 12 touches · Profil partagé"
             : $"{assigned} / 12 touches configurées";
         CardModeCompact.Text = usesKeyboardProfile ? "Cette carte utilise le profil clavier F13–F24."
-            : binding?.Enabled != true ? "Choisir une touche active le mode DeckPilot. Les touches libres cessent d’envoyer F13–F24."
+            : binding?.Enabled != true ? "Choisir une touche active le mode DeckPilot. Les touches libres gardent leur touche F13–F24."
             : shared ? "La prochaine modification créera un profil indépendant pour cette carte." : "";
         CardModeCompact.Visibility = CardModeCompact.Text.Length == 0 ? Visibility.Collapsed : Visibility.Visible;
         bool editable = !firmwareOpen && (usesKeyboardProfile || supported || binding?.Enabled == true && profile != null);

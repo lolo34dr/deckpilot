@@ -14,7 +14,7 @@ DeckPilot fonctionne avec les cartes Arduino Leonardo ou Pro Micro compatibles q
 1. Télécharge et lance **[DeckPilot-Setup.exe](https://github.com/lolo34dr/deckpilot/releases/latest/download/DeckPilot-Setup.exe)**. Le runtime .NET est inclus.
 2. Branche le macropad, démarre DeckPilot et ouvre **Macropads**. Chaque appareil connecté a sa propre carte sur cette page.
 3. Clique sur une touche de la carte à configurer, puis choisis une action dans la bibliothèque à côté. Avec deux appareils, tu peux choisir une touche sur l’une ou l’autre carte ; leurs profils restent indépendants. Si l’ordre à l’écran ne correspond pas aux boutons, lance **Calibrer les touches**.
-4. Avec le firmware 1.2.0, la première action assignée active le mode DeckPilot pour cet appareil. Les touches non configurées n’envoient alors plus F13–F24 ; repasse en mode clavier pour les utiliser directement.
+4. Avec le firmware 1.2.0, la première action assignée active le mode DeckPilot pour cet appareil. DeckPilot transmet les touches libres à Windows sous leur touche F13–F24 d’origine.
 
 ## Les macropads et leurs actions sur une seule page
 

@@ -24,6 +24,7 @@ public partial class MainWindow
     }
 
     private readonly Dictionary<string, SerialDeck> serialDecks = new(StringComparer.OrdinalIgnoreCase);
+    private SerialFreeKeys? serialFreeKeys;
     private string? serialCalibrationId;
     private bool loadingBoardBinding;
 
@@ -37,6 +38,7 @@ public partial class MainWindow
         if (frame.Mask is not int mask)
         {
             if (deck?.Session != frame.Session) return;
+            serialFreeKeys?.ReleaseDevice(deck.Id);
             deck.Cancel();
             serialDecks.Remove(frame.DeviceId);
             if (string.Equals(serialCalibrationId, frame.DeviceId, StringComparison.OrdinalIgnoreCase))
@@ -51,6 +53,7 @@ public partial class MainWindow
             !settings.BoardBindings.TryGetValue(frame.DeviceId, out var binding) || !binding.Enabled) return;
         if (deck?.Session != frame.Session)
         {
+            serialFreeKeys?.ReleaseDevice(frame.DeviceId);
             deck?.Cancel();
             serialDecks[frame.DeviceId] = deck = new(frame.DeviceId, frame.Session);
         }
@@ -75,13 +78,33 @@ public partial class MainWindow
         {
             int flag = 1 << bit;
             if (((pressed | released) & flag) == 0) continue;
-            int index = binding.ButtonIndex(bit);
-            GestureInvocation? invocation = (pressed & flag) != 0
-                ? deck.Gestures.Begin(bit, index, profile.Buttons[index], frame.At)
-                : (released & flag) != 0 ? deck.Gestures.Release(bit, frame.At) : null;
+            GestureInvocation? invocation;
+            if ((pressed & flag) != 0)
+            {
+                int index = binding.ButtonIndex(bit);
+                var action = profile.Buttons[index];
+                if (action.Kind == ActionKind.Passthrough)
+                {
+                    (serialFreeKeys ??= new(SendSerialFreeKey)).Press(deck.Id, bit);
+                    continue;
+                }
+                invocation = deck.Gestures.Begin(bit, index, action, frame.At);
+            }
+            else
+            {
+                serialFreeKeys?.Release(deck.Id, bit);
+                invocation = deck.Gestures.Release(bit, frame.At);
+            }
             if (invocation != null) RunSerialGesture(deck, profile.Id, invocation);
         }
         if (deck.Gestures.HasPending) gestureTimer.Start();
+    }
+
+    private bool SendSerialFreeKey(int key, bool down)
+    {
+        if (ActionRunner.SendFreeKey(key, down)) return true;
+        ReportError($"Windows a refusé la touche {Calibration.KeyName(key)}. Vérifiez les droits de l’application active.");
+        return false;
     }
 
     private Profile? SerialProfile(string id) => settings.BoardBindings.TryGetValue(id, out var binding) && binding.Enabled
@@ -121,7 +144,11 @@ public partial class MainWindow
 
     private void CancelSerialGestures()
     {
-        foreach (var deck in serialDecks.Values) deck.Cancel();
+        foreach (var deck in serialDecks.Values)
+        {
+            serialFreeKeys?.ReleaseDevice(deck.Id);
+            deck.Cancel();
+        }
     }
 
     private void ApplyBoardInputSettings(bool refreshProfiles = false)
@@ -139,9 +166,9 @@ public partial class MainWindow
             BoardInputSettings.Visibility = device == null ? Visibility.Collapsed : Visibility.Visible;
             BoardSerialCheck.IsEnabled = supported || enabled;
             BoardSerialCheck.IsChecked = enabled;
-            BoardInputHint.Text = active ? "Les appuis utilisent le profil ci-dessous. Les touches libres ne produisent aucun raccourci clavier."
+            BoardInputHint.Text = active ? "Les appuis utilisent le profil ci-dessous. DeckPilot transmet les touches libres F13 à F24 à Windows."
                 : enabled ? "Le mode DeckPilot est en attente. Vérifiez le firmware et relâchez toutes les touches."
-                : supported ? "Activez ce mode pour attribuer une action à chaque touche. Les touches libres n’enverront alors plus F13 à F24."
+                : supported ? "Activez ce mode pour attribuer des actions au macropad. Les touches libres gardent leur touche F13 à F24."
                 : "Le mode DeckPilot nécessite le firmware 1.2.0 ou plus récent.";
             BoardProfileSettings.Visibility = enabled ? Visibility.Visible : Visibility.Collapsed;
             if (refreshProfiles || BoardProfilePicker.ItemsSource == null)
@@ -167,6 +194,7 @@ public partial class MainWindow
             ApplyBoardInputSettings();
             return false;
         }
+        serialFreeKeys?.ReleaseDevice(id);
         if (serialDecks.TryGetValue(id, out var deck)) deck.Cancel();
         if ((previous?.Enabled == true) != binding.Enabled) boardConnection?.SetSerialDevices(EnabledSerialDevices());
         ApplyBoardInputSettings();

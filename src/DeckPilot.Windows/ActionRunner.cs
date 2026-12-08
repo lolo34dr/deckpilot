@@ -99,6 +99,9 @@ public static class ActionRunner
             throw new Win32Exception("Windows a refusé le raccourci. L’application cible peut être exécutée comme administrateur.");
         }
     }
+    internal static bool SendFreeKey(int key, bool down) =>
+        SendInput(1, [InputFor(key, !down)], Marshal.SizeOf<Input>()) == 1;
+
     private static Input InputFor(int key, bool up) => new() { Type = 1, Data = new InputUnion { Keyboard = new KeyboardInput { Key = (ushort)key, Flags = (up ? 2u : 0u) | (key is >= 0x21 and <= 0x2E or 0x5B or 0x5C or >= 0xAD and <= 0xB3 ? 1u : 0u) } } };
     [StructLayout(LayoutKind.Sequential)] private struct Input { public uint Type; public InputUnion Data; }
     [StructLayout(LayoutKind.Explicit)] private struct InputUnion

@@ -229,7 +229,11 @@ public partial class MainWindow
         }
 
         if (previousBinding?.Enabled != true) boardConnection?.SetSerialDevices(EnabledSerialDevices());
-        if (previousBinding?.ProfileId != setup.Binding.ProfileId && serialDecks.TryGetValue(id, out var deck)) deck.Cancel();
+        if (previousBinding?.ProfileId != setup.Binding.ProfileId)
+        {
+            serialFreeKeys?.ReleaseDevice(id);
+            if (serialDecks.TryGetValue(id, out var deck)) deck.Cancel();
+        }
         boardConnection?.Select(id);
         CancelPendingGestures();
         showKeyboardGrid = false;
