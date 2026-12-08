@@ -1,6 +1,6 @@
 > Il s'agit d'une traduction automatique des notes de sortie complètes. L'original anglais est la référence.
 
-DeckPilot 2.1.7 ajoute des actions de volume Spotify-only, une action intégrée à ouvrir DeckPilot, et les notifications de profil à l'écran.
+DeckPilot 2.1.7 ajoute des actions de volume Spotify-only, une action intégrée pour ouvrir DeckPilot, et les notifications de profil à l'écran.
 
 - Spotify touches de volume ajuster la session audio de Spotify Windows dans 5% pas, sans changer le volume maître ou d'autres joueurs.
 - Le sélectionneur d'applications et la recherche d'action offrent toujours DeckPilot, et son action montre la fenêtre existante depuis la zone de notification.
