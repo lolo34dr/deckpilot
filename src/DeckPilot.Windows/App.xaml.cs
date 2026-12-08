@@ -14,6 +14,7 @@ public partial class App : Application
     protected override async void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        Motion.InitializeButtonTransitions();
         if (BetaEnvironment.IsEnabled && e.Args.Length != 0)
         {
             Shutdown(1);

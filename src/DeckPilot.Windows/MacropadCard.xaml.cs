@@ -20,6 +20,8 @@ internal partial class MacropadCard : UserControl
     {
         Board = board;
         InitializeComponent();
+        CardFrame.MouseEnter += (_, _) => Motion.AnimateScale(CardFrame, 1.008);
+        CardFrame.MouseLeave += (_, _) => Motion.AnimateScale(CardFrame, 1);
         for (int i = 0; i < keys.Length; i++)
         {
             int index = i;

@@ -25,6 +25,11 @@ public partial class MainWindow
         ProfileTemplatePicker.SelectedIndex = 0;
         ReduceMotionCheck.IsChecked = settings.ReduceMotion;
         Motion.ReduceMotion = settings.ReduceMotion;
+        ControlTabs.SelectionChanged += (_, e) =>
+        {
+            if (!ReferenceEquals(e.OriginalSource, ControlTabs)) return;
+            if (ControlTabs.SelectedContent is UIElement content) Motion.Reveal(content);
+        };
         InitializeProfileOverlayPreferences();
         AccentPicker.SelectionChanged += (_, _) =>
         {
@@ -108,12 +113,7 @@ public partial class MainWindow
         settings.ReduceMotion = ReduceMotionCheck.IsChecked == true;
         if (!Persist()) { settings.ReduceMotion = previous; ReduceMotionCheck.IsChecked = previous; }
         Motion.ReduceMotion = settings.ReduceMotion;
-        if (settings.ReduceMotion)
-        {
-            WindowContent.BeginAnimation(OpacityProperty, null);
-            EditorPanel.BeginAnimation(OpacityProperty, null);
-            ActionExecutionStatus.BeginAnimation(OpacityProperty, null);
-        }
+        if (settings.ReduceMotion) Motion.ResetTree(WindowContent);
     }
 
     private bool SwitchProfile(Profile destination, bool openInEditor = false)

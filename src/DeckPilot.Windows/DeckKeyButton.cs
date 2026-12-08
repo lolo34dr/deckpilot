@@ -36,4 +36,16 @@ public sealed class DeckKeyButton : Button
         if (e.Property == FeedbackProperty && key.Feedback != DeckKeyFeedback.Ready && key.Template?.FindName("StateBadge", key) is UIElement badge)
             Motion.Reveal(badge);
     }
+
+    protected override void OnMouseEnter(MouseEventArgs e)
+    {
+        base.OnMouseEnter(e);
+        if (Template?.FindName("KeyFace", this) is UIElement face) Motion.AnimateScale(face, 1.025);
+    }
+
+    protected override void OnMouseLeave(MouseEventArgs e)
+    {
+        if (Template?.FindName("KeyFace", this) is UIElement face) Motion.AnimateScale(face, 1);
+        base.OnMouseLeave(e);
+    }
 }

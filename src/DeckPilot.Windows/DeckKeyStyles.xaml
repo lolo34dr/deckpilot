@@ -6,7 +6,8 @@
   <Setter Property="HorizontalContentAlignment" Value="Stretch"/><Setter Property="VerticalContentAlignment" Value="Stretch"/>
   <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="local:DeckKeyButton">
    <Border x:Name="KeyBody" CornerRadius="9" BorderThickness="1" BorderBrush="#3A3943" Background="#0B0C10" Padding="3,3,3,6">
-    <Border x:Name="KeyFace" CornerRadius="6" BorderBrush="#303039" BorderThickness="1" Padding="8,5,8,6">
+    <Border x:Name="KeyFace" CornerRadius="6" BorderBrush="#303039" BorderThickness="1" Padding="8,5,8,6" RenderTransformOrigin="0.5,0.5">
+     <Border.RenderTransform><ScaleTransform/></Border.RenderTransform>
      <Border.Background><LinearGradientBrush StartPoint="0,0" EndPoint="0,1"><GradientStop Color="#1B1B22" Offset="0"/><GradientStop Color="#101116" Offset="1"/></LinearGradientBrush></Border.Background>
      <Grid>
       <Grid.RowDefinitions><RowDefinition Height="14"/><RowDefinition Height="*"/><RowDefinition Height="16"/></Grid.RowDefinitions>

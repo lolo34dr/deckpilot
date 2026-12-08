@@ -4,8 +4,11 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Runtime.CompilerServices;
 using System.Windows;
+using System.Windows.Controls;
 using System.Windows.Data;
+using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
 using System.Windows.Media.Animation;
@@ -154,11 +157,115 @@ public sealed class ApplicationIconConverter : IValueConverter
 }
 public static class Motion
 {
+    private sealed class State
+    {
+        public TransformGroup? Group;
+        public ScaleTransform? Scale;
+        public TranslateTransform? Translation;
+        public bool AnimatesOpacity;
+    }
+
+    private static readonly ConditionalWeakTable<UIElement, State> States = new();
+    private static bool buttonTransitionsRegistered;
     public static bool ReduceMotion { get; set; }
+
+    public static void InitializeButtonTransitions()
+    {
+        if (buttonTransitionsRegistered) return;
+        buttonTransitionsRegistered = true;
+        EventManager.RegisterClassHandler(typeof(Button), UIElement.MouseEnterEvent, new MouseEventHandler(ButtonMouseEnter), true);
+        EventManager.RegisterClassHandler(typeof(Button), UIElement.MouseLeaveEvent, new MouseEventHandler(ButtonMouseLeave), true);
+    }
+
+    private static void ButtonMouseEnter(object sender, MouseEventArgs e)
+    {
+        if (sender is Button { IsEnabled: true } button && button is not DeckKeyButton)
+            AnimateScale(button, 1.016);
+    }
+
+    private static void ButtonMouseLeave(object sender, MouseEventArgs e)
+    {
+        if (sender is Button button && button is not DeckKeyButton)
+            AnimateScale(button, 1);
+    }
+
     public static void Reveal(UIElement element)
     {
-        if (ReduceMotion || !SystemParameters.ClientAreaAnimation) { element.BeginAnimation(UIElement.OpacityProperty, null); return; }
-        element.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.55, 1, TimeSpan.FromMilliseconds(180)) { FillBehavior = FillBehavior.Stop, EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut } });
+        var state = States.GetValue(element, _ => new State());
+        var translation = state.Translation ??= AddTransform(element, state, new TranslateTransform());
+        if (ReduceMotion || !SystemParameters.ClientAreaAnimation)
+        {
+            Reset(element, state);
+            return;
+        }
+
+        var opacity = (double)element.GetAnimationBaseValue(UIElement.OpacityProperty);
+        element.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(opacity * .84, opacity,
+            TimeSpan.FromMilliseconds(165))
+        {
+            FillBehavior = FillBehavior.Stop,
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+        });
+        state.AnimatesOpacity = true;
+        translation.BeginAnimation(TranslateTransform.YProperty, new DoubleAnimation(5, 0,
+            TimeSpan.FromMilliseconds(165))
+        {
+            FillBehavior = FillBehavior.Stop,
+            EasingFunction = new QuadraticEase { EasingMode = EasingMode.EaseOut }
+        });
+    }
+
+    public static void AnimateScale(UIElement element, double target)
+    {
+        if (ReduceMotion || !SystemParameters.ClientAreaAnimation)
+        {
+            if (States.TryGetValue(element, out var existing)) ResetScale(existing);
+            return;
+        }
+
+        var state = States.GetValue(element, _ => new State());
+        var scale = state.Scale ??= AddTransform(element, state, new ScaleTransform());
+        if (element.RenderTransform == state.Group) element.RenderTransformOrigin = new Point(.5, .5);
+        double fromX = scale.ScaleX, fromY = scale.ScaleY;
+        var easing = new QuadraticEase { EasingMode = EasingMode.EaseOut };
+        scale.BeginAnimation(ScaleTransform.ScaleXProperty, new DoubleAnimation(fromX, target,
+            TimeSpan.FromMilliseconds(125)) { FillBehavior = FillBehavior.Stop, EasingFunction = easing });
+        scale.BeginAnimation(ScaleTransform.ScaleYProperty, new DoubleAnimation(fromY, target,
+            TimeSpan.FromMilliseconds(125)) { FillBehavior = FillBehavior.Stop, EasingFunction = easing });
+    }
+
+    public static void ResetTree(DependencyObject root)
+    {
+        if (root is UIElement element && States.TryGetValue(element, out var state)) Reset(element, state);
+        if (root is not Visual && root is not System.Windows.Media.Media3D.Visual3D) return;
+        int count = VisualTreeHelper.GetChildrenCount(root);
+        for (int i = 0; i < count; i++) ResetTree(VisualTreeHelper.GetChild(root, i));
+    }
+
+    private static void Reset(UIElement element, State state)
+    {
+        if (state.AnimatesOpacity) element.BeginAnimation(UIElement.OpacityProperty, null);
+        state.AnimatesOpacity = false;
+        state.Translation?.BeginAnimation(TranslateTransform.YProperty, null);
+        ResetScale(state);
+    }
+
+    private static void ResetScale(State state)
+    {
+        state.Scale?.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        state.Scale?.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+    }
+
+    private static T AddTransform<T>(UIElement element, State state, T transform) where T : Transform
+    {
+        if (state.Group == null)
+        {
+            var group = new TransformGroup();
+            if (element.RenderTransform != Transform.Identity) group.Children.Add(element.RenderTransform);
+            element.RenderTransform = state.Group = group;
+        }
+        state.Group.Children.Add(transform);
+        return transform;
     }
 }
 

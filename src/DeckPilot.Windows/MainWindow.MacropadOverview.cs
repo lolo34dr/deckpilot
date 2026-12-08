@@ -88,6 +88,7 @@ public partial class MainWindow
                 card.FirmwareRequested += async board => await OpenFirmwareAsync(board.Device.DeviceId);
                 boardCards.Add(id, card);
                 BoardCardsPanel.Children.Add(card);
+                Motion.Reveal(card);
             }
             var binding = settings.BoardBindings.GetValueOrDefault(id);
             bool keyboard = UsesKeyboardProfile(board);
