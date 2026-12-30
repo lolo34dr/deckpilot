@@ -146,7 +146,11 @@ public sealed record BoardBinding(Guid ProfileId, List<int> KeyMap, bool Enabled
 public sealed class Settings
 {
     public Settings() => ActiveProfileId = Profiles[0].Id;
+    public const int CurrentProfileSchemaVersion = 2;
     public int Version { get; set; } = 1;
+    // Keep the outer format readable if a Windows update rolls back the executable.
+    public int ProfileSchemaVersion { get; set; } = CurrentProfileSchemaVersion;
+    [JsonIgnore] public bool LayoutMigrated { get; internal set; }
     public int LayoutColumns { get; set; } = 4;
     public bool AutoCheckFirmware { get; set; } = true;
     public DateTimeOffset FirmwareSnoozedUntil { get; set; }
@@ -187,7 +191,7 @@ public sealed class Settings
     }
     public void Validate()
     {
-        if (LastSeenRelease is null || LastSeenRelease.Length > 64 || Theme is null || !Theme.IsValid() || Soundboard is null || !Soundboard.IsValid() || Streaming is null || !Streaming.IsValid() || ProfileOverlay is null || !ProfileOverlay.IsValid() || WindowPlacement is null || !WindowPlacement.IsValid() || PreferredBoardDeviceId is null || PreferredBoardDeviceId.Length > 512 || Version != 1 || LayoutColumns is not (3 or 4) || Profiles is null || Profiles.Count == 0 ||
+        if (LastSeenRelease is null || LastSeenRelease.Length > 64 || Theme is null || !Theme.IsValid() || Soundboard is null || !Soundboard.IsValid() || Streaming is null || !Streaming.IsValid() || ProfileOverlay is null || !ProfileOverlay.IsValid() || WindowPlacement is null || !WindowPlacement.IsValid() || PreferredBoardDeviceId is null || PreferredBoardDeviceId.Length > 512 || Version != 1 || ProfileSchemaVersion != CurrentProfileSchemaVersion || LayoutColumns != 4 || Profiles is null || Profiles.Count == 0 ||
             Profiles.Any(p => p is null || string.IsNullOrWhiteSpace(p.Name) || p.Id == Guid.Empty ||
                 p.Buttons is null || p.Buttons.Count != 12 || p.Buttons.Any(b => b is null ||
                     !b.IsValid())) ||
@@ -208,6 +212,9 @@ public static class Calibration
     public static bool IsValid(IReadOnlyList<int> keys) => keys.Count == 12 && keys.All(IsDeckKey) && keys.Distinct().Count() == 12;
     public static string KeyName(int key) => IsDeckKey(key) ? $"F{key - FirstKey + 13}" : "?";
 }
+public sealed class NewerSettingsVersionException(int version) : IOException(
+    $"La configuration utilise la version {version}. Ouvrez-la avec une version plus récente de DeckPilot.");
+
 public sealed class SettingsStore(string path)
 {
     public string BackupsPath => Path.Combine(Path.GetDirectoryName(path)!, "Backups");
@@ -216,15 +223,48 @@ public sealed class SettingsStore(string path)
     public Settings Load()
     {
         if (!File.Exists(path)) return new();
-        return Deserialize(File.ReadAllText(path));
+        return Deserialize(File.ReadAllText(path), out _);
     }
-    private static Settings Deserialize(string json)
+    private static Settings Deserialize(string json, out int sourceVersion)
     {
+        using var document = JsonDocument.Parse(json);
+        var root = document.RootElement;
+        if (root.ValueKind != JsonValueKind.Object)
+            throw new InvalidDataException("Configuration vide ou invalide.");
+
+        if (root.TryGetProperty("Version", out _))
+        {
+            int settingsVersion = ReadVersion(root, "Version");
+            if (settingsVersion > 1)
+                throw new NewerSettingsVersionException(settingsVersion);
+        }
+
+        sourceVersion = ReadVersion(root, "ProfileSchemaVersion");
+        if (sourceVersion > Settings.CurrentProfileSchemaVersion)
+            throw new NewerSettingsVersionException(sourceVersion);
+
         var settings = JsonSerializer.Deserialize<Settings>(json, Options)
             ?? throw new InvalidDataException("Configuration vide.");
-        using var document = JsonDocument.Parse(json);
-        if (!document.RootElement.TryGetProperty("LayoutColumns", out _)) settings.LayoutColumns = 3;
-        // Older configurations could store command codes that the editor could not display.
+        if (sourceVersion == 1)
+            MigrateVersion1(settings, root);
+        settings.Validate();
+        settings.BoardBindings = new(settings.BoardBindings, StringComparer.OrdinalIgnoreCase);
+        settings.ActiveProfileId = settings.ActiveProfile.Id;
+        return settings;
+    }
+    private static int ReadVersion(JsonElement root, string property)
+    {
+        if (!root.TryGetProperty(property, out var value)) return 1;
+        if (value.ValueKind != JsonValueKind.Number || !value.TryGetInt32(out int version) || version < 1)
+            throw new InvalidDataException("Version de configuration invalide.");
+        return version;
+    }
+
+    private static void MigrateVersion1(Settings settings, JsonElement root)
+    {
+        if (!root.TryGetProperty("LayoutColumns", out _))
+            settings.LayoutColumns = 3;
+
         if (settings.Profiles != null)
             foreach (var profile in settings.Profiles)
                 if (profile?.Buttons != null)
@@ -234,11 +274,30 @@ public sealed class SettingsStore(string path)
                             ActionKeys.RepairLegacyKey(action);
                             if (action.LongPressAction is { } longAction) ActionKeys.RepairLegacyKey(longAction);
                         }
-        settings.Validate();
-        settings.BoardBindings = new(settings.BoardBindings, StringComparer.OrdinalIgnoreCase);
-        settings.ActiveProfileId = settings.ActiveProfile.Id;
-        return settings;
+
+        if (settings.LayoutColumns == 3 && settings.KeyMap != null
+            && (settings.KeyMap.Count == 0 || settings.IsCalibrated))
+            settings.LayoutMigrated = settings.MigrateLayout();
+        settings.ProfileSchemaVersion = 2;
     }
+
+    private void BackupBeforeMigration(string json, int sourceVersion)
+    {
+        Directory.CreateDirectory(BackupsPath);
+        string hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(System.Text.Encoding.UTF8.GetBytes(json)));
+        string backup = Path.Combine(BackupsPath, $"settings-profiles-v{sourceVersion}-before-v{Settings.CurrentProfileSchemaVersion}-{hash}.json");
+        if (File.Exists(backup)) return;
+
+        string temporary = backup + "." + Guid.NewGuid().ToString("N") + ".tmp";
+        try
+        {
+            File.WriteAllText(temporary, json);
+            try { File.Move(temporary, backup); }
+            catch (IOException) when (File.Exists(backup)) { }
+        }
+        finally { File.Delete(temporary); }
+    }
+
     public void Save(Settings settings)
     {
         settings.Validate();
@@ -251,7 +310,12 @@ public sealed class SettingsStore(string path)
             // may have changed or removed it since this instance last saved.
             string previousJson = File.ReadAllText(path);
             if (previousJson == json) return;
-            try { previous = Deserialize(previousJson); }
+            try
+            {
+                previous = Deserialize(previousJson, out int sourceVersion);
+                if (sourceVersion != Settings.CurrentProfileSchemaVersion)
+                    BackupBeforeMigration(previousJson, sourceVersion);
+            }
             catch (Exception ex) when (ex is JsonException or InvalidDataException)
             {
                 Directory.CreateDirectory(BackupsPath);

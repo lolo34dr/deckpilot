@@ -140,6 +140,7 @@ internal static class AuditFixChecks
                 var store = new SettingsStore(legacy);
                 store.Save(settings);
                 File.WriteAllText(legacy, File.ReadAllText(legacy).Replace("\"Key\": 179", "\"Key\": 65")
+                    .Replace("\"ProfileSchemaVersion\": 2", "\"ProfileSchemaVersion\": 1")
                     .Replace($"\"ActiveProfileId\": \"{settings.ActiveProfileId}\"", $"\"ActiveProfileId\": \"{Guid.Empty}\"", StringComparison.Ordinal));
                 var migrated = store.Load();
                 Expect(migrated.ActiveProfileId == settings.ActiveProfile.Id && migrated.ActiveProfile.Buttons[0].Key == 0xB3);

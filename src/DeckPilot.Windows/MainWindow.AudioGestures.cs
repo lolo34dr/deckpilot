@@ -36,13 +36,23 @@ public partial class MainWindow
             audioTimer.Start();
             if (!audioRendered && !readingAudio) await RefreshAudioAsync();
         };
-        SystemEvents.SessionSwitch += SessionChanged;
-        SystemEvents.PowerModeChanged += PowerChanged;
+        bool sessionEvents = false, powerEvents = false;
+        TryStartOptionalService("Notifications de session", () =>
+        {
+            SystemEvents.SessionSwitch += SessionChanged;
+            sessionEvents = true;
+        });
+        TryStartOptionalService("Notifications d’alimentation", () =>
+        {
+            SystemEvents.PowerModeChanged += PowerChanged;
+            powerEvents = true;
+        });
         Closed += (_, _) =>
         {
             CancelSerialGestures();
             gestureTimer.Stop(); audioTimer.Stop(); gestures.CancelAll();
-            SystemEvents.SessionSwitch -= SessionChanged; SystemEvents.PowerModeChanged -= PowerChanged;
+            if (sessionEvents) SystemEvents.SessionSwitch -= SessionChanged;
+            if (powerEvents) SystemEvents.PowerModeChanged -= PowerChanged;
         };
     }
     private void SessionChanged(object sender, SessionSwitchEventArgs e) => Dispatcher.BeginInvoke(CancelInputGestures);

@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Runtime.InteropServices;
+using System.Text.RegularExpressions;
 using System.Text;
 
 namespace DeckPilot.Windows;
@@ -9,7 +11,10 @@ internal static class FeedbackDiagnostics
 {
     internal const int MaxReportLength = 8000;
     private static readonly object Sync = new();
-    private static readonly Queue<string> RecentErrors = new();
+    private static readonly Queue<string> RecentEvents = new();
+    private static readonly Regex WebhookUrl = new(
+        @"https?://(?:(?:canary|ptb)\.)?discord(?:app)?\.com/api/(?:v\d+/)?webhooks/\d+/[^\s""<>]+",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     // Shared by the stable and beta builds, local to this Windows profile.
     private static string IdentityPath => Path.Combine(
@@ -53,36 +58,44 @@ internal static class FeedbackDiagnostics
         }
     }
 
-    internal static void RecordError(string message)
+    internal static void RecordError(string message) => RecordEvent("Erreur", message);
+
+    internal static void RecordEvent(string category, string message)
     {
-        string entry = $"{DateTimeOffset.UtcNow:u} {Tail(RemoveProfilePath(message), 220)}";
+        string entry = $"{DateTimeOffset.UtcNow:u} [{category}] {Tail(Redact(message), 140)}";
         lock (Sync)
         {
-            if (RecentErrors.Count == 10)
-                RecentErrors.Dequeue();
-            RecentErrors.Enqueue(entry);
+            if (RecentEvents.Count == 20)
+                RecentEvents.Dequeue();
+            RecentEvents.Enqueue(entry);
         }
     }
 
-    internal static string CreateReport()
+    internal static string CreateReport(string? applicationState)
     {
-        string[] errors;
+        string[] events;
         lock (Sync)
-            errors = RecentErrors.ToArray();
+            events = RecentEvents.ToArray();
 
         var report = new StringBuilder()
             .AppendLine($"{BetaEnvironment.DisplayName} {UpdateService.DisplayVersion}")
-            .AppendLine($"Windows {Environment.OSVersion.Version} ({System.Runtime.InteropServices.RuntimeInformation.OSArchitecture})")
-            .AppendLine($"Rapport généré le {DateTimeOffset.UtcNow:u}")
-            .AppendLine()
-            .AppendLine("Erreurs signalées depuis le lancement")
-            .AppendLine(errors.Length == 0 ? "(aucune)" : string.Join(Environment.NewLine, errors));
+            .AppendLine($"Windows {Environment.OSVersion.Version} ({RuntimeInformation.OSArchitecture})")
+            .AppendLine($"Runtime : {RuntimeInformation.FrameworkDescription} ({RuntimeInformation.ProcessArchitecture})")
+            .AppendLine($"Rapport généré le {DateTimeOffset.UtcNow:u}");
+
+        if (applicationState != null)
+            report.AppendLine().AppendLine("État au moment du rapport").AppendLine(applicationState);
+
+        report.AppendLine()
+            .AppendLine("Événements récents de cette session")
+            .AppendLine(events.Length == 0 ? "(aucun)" : string.Join(Environment.NewLine, events));
 
         AppendLog(report, "Dernière erreur de démarrage", Path.Combine(BetaEnvironment.LocalData, "startup-error.log"));
         AppendLog(report, "Dernier téléversement du firmware", Path.Combine(BetaEnvironment.LocalData, "Firmware", "last-flash.log"));
 
         string result = report.ToString().TrimEnd();
-        return result.Length <= MaxReportLength ? result : result[..MaxReportLength];
+        const string omitted = "\n[rapport tronqué]";
+        return result.Length <= MaxReportLength ? result : result[..(MaxReportLength - omitted.Length)] + omitted;
     }
 
     private static void AppendLog(StringBuilder report, string title, string path)
@@ -90,14 +103,15 @@ internal static class FeedbackDiagnostics
         try
         {
             using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
-            const int maxBytes = 2300;
+            const int maxBytes = 1800;
+            bool truncated = stream.Length > maxBytes;
             stream.Seek(Math.Max(0, stream.Length - maxBytes), SeekOrigin.Begin);
             using var text = new StreamReader(stream);
             var excerpt = new char[maxBytes];
             int length = text.ReadBlock(excerpt, 0, excerpt.Length);
             if (length > 0)
                 report.AppendLine().AppendLine($"{title} ({File.GetLastWriteTimeUtc(path):u})")
-                    .AppendLine(RemoveProfilePath(new string(excerpt, 0, length)));
+                    .AppendLine((truncated ? "[fin du journal] " : "") + Redact(new string(excerpt, 0, length)));
         }
         catch (FileNotFoundException) { }
         catch (DirectoryNotFoundException) { }
@@ -107,10 +121,11 @@ internal static class FeedbackDiagnostics
         }
     }
 
-    private static string RemoveProfilePath(string value)
+    private static string Redact(string value)
     {
         string profile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
-        return profile.Length == 0 ? value : value.Replace(profile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
+        string redacted = WebhookUrl.Replace(value, "[webhook masqué]");
+        return profile.Length == 0 ? redacted : redacted.Replace(profile, "%USERPROFILE%", StringComparison.OrdinalIgnoreCase);
     }
 
     private static string Tail(string value, int maxLength) =>

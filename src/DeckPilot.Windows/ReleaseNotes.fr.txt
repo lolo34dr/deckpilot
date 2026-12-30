@@ -1,9 +1,10 @@
-Retours et rapports de diagnostic
+Fiabilité, profils et retours
 
-• Signalez un bug ou proposez une fonctionnalité directement depuis DeckPilot.
-• Chaque profil Windows possède un identifiant aléatoire stable, joint aux retours pour repérer les envois répétés.
-• Vous pouvez relire et modifier un rapport de diagnostic facultatif avant l’envoi. Il contient les versions de DeckPilot et de Windows, les erreurs récentes ainsi que les extraits de journaux disponibles.
-• Le relais protège le webhook Discord, limite les envois répétés et confirme la réception du retour.
+• L’éditeur de profils reste accessible si un service optionnel comme le raccourci clavier, l’icône de notification ou la connexion USB ne démarre pas. Les événements de démarrage, d’appareil et d’action sont consignés dans le diagnostic.
+• Les profils ont une version de schéma. L’ancienne configuration est sauvegardée avant migration et une version plus ancienne de DeckPilot ne peut pas écraser un profil plus récent.
+• Un signalement de bug peut préciser le résultat attendu et la fréquence. Vous pouvez prévisualiser une capture facultative de la fenêtre principale avant l’envoi.
+• Le diagnostic comprend l’état de l’application et du runtime. Les adresses de webhook Discord sont masquées dans les extraits de journaux.
+• Le relais valide les captures, journalise les échecs d’envoi et vérifie la disponibilité du webhook sans publier de message. GitHub Actions surveille les points de contrôle du relais.
 
 Aucun flash du firmware n’est nécessaire.
 

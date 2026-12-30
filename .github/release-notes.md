@@ -1,8 +1,8 @@
-DeckPilot 2.4.12 adds a built-in bug and feature feedback form that reports to the DeckPilot Discord channel.
+DeckPilot 2.4.13 makes startup, profile migrations, feedback reports, and Discord relay monitoring more reliable.
 
-- Choose **Report a bug** or **Suggest a feature** and send the report from DeckPilot.
-- Every Windows profile gets a stable random installation ID. Discord reports include it so repeated submissions from the same installation can be recognized.
-- Optionally preview and edit a diagnostic report containing the app and Windows versions, recent DeckPilot errors, and available startup or firmware log excerpts before attaching it.
-- A secure feedback relay validates submissions, limits repeated reports by installation and IP address, and forwards reports to Discord without exposing the webhook in DeckPilot.
+- DeckPilot keeps its profile editor available when an optional startup service, such as the keyboard hook, tray icon, or USB connection, cannot start. The diagnostic report records recent startup, device, and action events.
+- Profile settings now carry a schema version. DeckPilot backs up the original settings before migrating them and refuses to overwrite a profile created by a newer version.
+- Bug reports can include an expected result, reproduction frequency, and an optional previewable screenshot of the main window. The diagnostic report includes app state and runtime details, and masks Discord webhook URLs in log excerpts.
+- The feedback relay validates screenshot uploads, logs Discord delivery failures, and exposes a health check for the Discord webhook without posting a message. GitHub Actions checks the relay health endpoints.
 
 No firmware update or flash is needed.

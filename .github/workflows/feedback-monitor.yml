@@ -1,0 +1,22 @@
+name: Monitor the Discord feedback relay
+
+on:
+  schedule:
+    - cron: '7,22,37,52 * * * *'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      RELAY: https://deckpilot-feedback.louis-marley-nono.workers.dev
+    steps:
+      - name: Check relay and Discord webhook health
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --silent --show-error --retry 2 --max-time 10 "$RELAY/health"
+          curl --fail-with-body --silent --show-error --retry 2 --max-time 10 "$RELAY/health/discord"

@@ -256,20 +256,42 @@ internal static class AdditionalChecks
             });
         }
         finally { Directory.Delete(directory, recursive: true); }
-        await Check("Legacy layout requests recalibration without losing profile actions", () => {
-            string path = Path.Combine(Path.GetTempPath(), "deckpilot-layout-" + Guid.NewGuid() + ".json");
+        await Check("Version 1 profile migration preserves actions and saves the original before rewriting settings", () => {
+            string folder = Path.Combine(Path.GetTempPath(), "deckpilot-layout-" + Guid.NewGuid());
+            Directory.CreateDirectory(folder);
             try {
+                string path = Path.Combine(folder, "settings.json");
                 var settings = new Settings { KeyMap = Enumerable.Range(Calibration.FirstKey, 12).ToList() };
                 settings.ActiveProfile.Buttons[3].Label = "Fourth button";
                 var node = System.Text.Json.Nodes.JsonNode.Parse(JsonSerializer.Serialize(settings))!;
-                node.AsObject().Remove("LayoutColumns"); File.WriteAllText(path, node.ToJsonString());
-                var migrated = new SettingsStore(path).Load();
-                Expect(migrated.LayoutColumns == 3 && migrated.IsCalibrated);
-                Expect(migrated.MigrateLayout() && migrated.LayoutColumns == 4 && !migrated.IsCalibrated);
+                node.AsObject().Remove("LayoutColumns");
+                node.AsObject().Remove("ProfileSchemaVersion");
+                string original = node.ToJsonString();
+                File.WriteAllText(path, original);
+
+                var store = new SettingsStore(path);
+                var migrated = store.Load();
+                Expect(File.ReadAllText(path) == original);
+                Expect(migrated.LayoutMigrated && migrated.LayoutColumns == 4 && !migrated.IsCalibrated);
                 Expect(migrated.ActiveProfile.Id == settings.ActiveProfile.Id && migrated.ActiveProfile.Buttons[3].Label == "Fourth button");
-                new SettingsStore(path).Save(migrated);
-                Expect(!new SettingsStore(path).Load().MigrateLayout());
-            } finally { File.Delete(path); }
+                store.Save(migrated);
+                var backup = Directory.GetFiles(store.BackupsPath, "settings-profiles-v1-before-v2-*.json").Single();
+                Expect(File.ReadAllText(backup) == original);
+                var persisted = store.Load();
+                Expect(persisted.Version == 1 && persisted.ProfileSchemaVersion == Settings.CurrentProfileSchemaVersion && !persisted.LayoutMigrated);
+
+                node["ProfileSchemaVersion"] = Settings.CurrentProfileSchemaVersion + 1;
+                string newer = node.ToJsonString();
+                File.WriteAllText(path, newer);
+                foreach (Action access in new Action[] { () => store.Load(), () => store.Save(migrated) })
+                {
+                    bool refused = false;
+                    try { access(); }
+                    catch (NewerSettingsVersionException) { refused = true; }
+                    Expect(refused);
+                }
+                Expect(File.ReadAllText(path) == newer);
+            } finally { Directory.Delete(folder, recursive: true); }
             return Task.CompletedTask;
         });
         return count;

@@ -4,6 +4,7 @@ using System.Threading.Tasks;
 using System.Linq;
 using System.Windows;
 using System.Windows.Threading;
+using DeckPilot.Core;
 
 namespace DeckPilot.Windows;
 public partial class App : Application
@@ -114,9 +115,14 @@ public partial class App : Application
         }
         MainWindow window;
         try { window = new MainWindow(e.Args.Contains("--background")) { ShowActivated = !e.Args.Contains("--background") }; }
+        catch (NewerSettingsVersionException ex)
+        {
+            MessageBox.Show(ex.Message, BetaEnvironment.DisplayName, MessageBoxButton.OK, MessageBoxImage.Warning);
+            Shutdown(1);
+            return;
+        }
         catch (Exception ex)
         {
-            if (splash?.IsVisible == true) splash.Close();
             try
             {
                 var folder = BetaEnvironment.LocalData;
@@ -124,7 +130,10 @@ public partial class App : Application
                 System.IO.File.WriteAllText(System.IO.Path.Combine(folder, "startup-error.log"), ex.ToString());
             }
             catch { }
-            throw;
+            MessageBox.Show($"DeckPilot n’a pas pu démarrer.\n{ex.Message}",
+                BetaEnvironment.DisplayName, MessageBoxButton.OK, MessageBoxImage.Error);
+            Shutdown(1);
+            return;
         }
         MainWindow = window;
         if (splash != null)
@@ -134,13 +143,18 @@ public partial class App : Application
         }
         if (!BetaEnvironment.IsEnabled)
         {
-            installerExit = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\DeckPilot.InstallExit");
-            installerWait = ThreadPool.RegisterWaitForSingleObject(installerExit, (_, _) => Dispatcher.BeginInvoke(window.RequestInstallerExit), null, Timeout.Infinite, false);
+            try
+            {
+                installerExit = new EventWaitHandle(false, EventResetMode.AutoReset, @"Local\DeckPilot.InstallExit");
+                installerWait = ThreadPool.RegisterWaitForSingleObject(installerExit, (_, _) =>
+                    Dispatcher.BeginInvoke(window.RequestInstallerExit), null, Timeout.Infinite, false);
+            }
+            catch (Exception ex) { window.ReportStartupIssue("Signal de l’installateur", ex); }
         }
         int healthArgument = Array.IndexOf(e.Args, "--update-health");
         window.Loaded += (_, _) =>
         {
-            if (window.IsOperational && healthArgument >= 0 && healthArgument + 1 < e.Args.Length)
+            if (window.CanConfirmUpdate && healthArgument >= 0 && healthArgument + 1 < e.Args.Length)
                 try { UpdateService.WriteHealth(e.Args[healthArgument + 1]); } catch (System.IO.IOException) { } catch (UnauthorizedAccessException) { }
             if (e.Args.Contains("--update-failed")) window.ReportUpdateFailure();
         };

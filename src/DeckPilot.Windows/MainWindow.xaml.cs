@@ -24,6 +24,22 @@ public partial class MainWindow : Window
         new FeedbackWindow { Owner = this }.ShowDialog();
     }
 
+    internal string CreateFeedbackSnapshot()
+    {
+        var state = boardState;
+        var boards = state?.Boards.Take(4).Select((board, index) =>
+            $"Macropad {index + 1} : {board.Kind}, firmware {board.Info?.Firmware.Version ?? "inconnu"}, " +
+            $"protocole {board.Info?.Protocol.ToString() ?? "inconnu"}, entrée série {(board.SerialInput ? "active" : "inactive")}" +
+            (board.Telemetry is { } telemetry ? $", latence {telemetry.LatencyMilliseconds} ms" : "")) ?? [];
+        return string.Join(Environment.NewLine, new[]
+        {
+            $"Macropads : {state?.ConnectedCount ?? 0} connecté(s) · {state?.Kind.ToString() ?? "initialisation"}",
+            $"Profils configurés : {settings.Profiles.Count}",
+            $"Micro virtuel : {(soundboard?.IsRunning == true ? "actif" : "inactif")} · VB-CABLE {(virtualCableInput != null ? "détecté" : "non détecté")}",
+            $"Écoute casque : {(soundboard?.IsMonitorRunning == true ? "active" : "inactive")} · réduction du bruit {(settings.Soundboard.NoiseSuppressionEnabled ? "activée" : "désactivée")}"
+        }.Concat(boards));
+    }
+
     private static readonly string ConfigPath = BetaEnvironment.SettingsPath;
     private readonly SettingsStore store = new(ConfigPath);
     private Settings settings = new();
@@ -55,7 +71,9 @@ public partial class MainWindow : Window
     private Forms.ToolStripMenuItem? trayProfiles;
     private DateTimeOffset lastUpdateCheck;
     private string pickedApplicationName = "";
-    public bool IsOperational => hook != null;
+    private bool startupComplete;
+    public bool IsOperational => startupComplete && !lifetime.IsCancellationRequested;
+    internal bool CanConfirmUpdate => IsOperational && hook != null;
     private readonly List<Button> actionButtons = [];
     private readonly List<Border> calibrationCells = [];
     private readonly List<TextBlock> calibrationLabels = [];
@@ -73,7 +91,8 @@ public partial class MainWindow : Window
         });
         SourceInitialized += (_, _) => EnableDarkTitleBar();
         try { settings = store.Load(); }
-        catch (Exception ex) when (ex is IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException)
+        catch (Exception ex) when (ex is not NewerSettingsVersionException
+            && ex is (IOException or InvalidDataException or UnauthorizedAccessException or System.Text.Json.JsonException))
         {
             MessageBox.Show($"Impossible de lire la configuration : {ex.Message}\nLe fichier original va être conservé. Une configuration neuve sera utilisée.", "DeckPilot");
             if (File.Exists(ConfigPath))
@@ -86,8 +105,9 @@ public partial class MainWindow : Window
                 }
             }
         }
+        StatusText.Text = "Prêt · Choisissez un bouton pour le personnaliser.";
         RestoreWindowPlacement();
-        layoutChanged = settings.MigrateLayout();
+        layoutChanged = settings.LayoutMigrated;
         InitializeThemeAndSoundboard();
         InitializeProfileTools();
         InitializeAudioGestures();
@@ -110,7 +130,7 @@ public partial class MainWindow : Window
         if (!BetaEnvironment.IsEnabled)
         {
             try { StartupService.Initialize(); }
-            catch (Exception ex) { StatusText.Text = "Démarrage Windows : " + ex.Message; }
+            catch (Exception ex) { ReportStartupIssue("Démarrage Windows", ex); }
             RefreshStartupState();
             Activated += (_, _) => RefreshStartupState();
         }
@@ -120,21 +140,19 @@ public partial class MainWindow : Window
         UpdateStatus.Text = "Recherche au démarrage, puis toutes les 6 h.";
         InitializeBuildMode();
         InitializeReleaseNotes();
-        try { hook = new KeyboardHook(); hook.KeyPressed += OnDeckKey; hook.KeyReleased += OnDeckRelease; }
-        catch (Win32Exception ex)
+        TryStartOptionalService("Écoute des touches F13–F24", () =>
         {
-            MessageBox.Show("Impossible d’écouter les touches : " + ex.Message, "DeckPilot");
-            quitting = true;
-            Loaded += (_, _) => Close();
-            return;
-        }
-        CreateTray();
+            hook = new KeyboardHook();
+            hook.KeyPressed += OnDeckKey;
+            hook.KeyReleased += OnDeckRelease;
+        });
+        TryStartOptionalService("Icône de notification", CreateTray);
         feedbackTimer.Tick += (_, _) => RefreshFeedback();
         Closing += WindowClosing;
         Closed += (_, _) => { profileOverlay?.Close(); firmwareTimer.Stop(); boardConnection?.Dispose(); feedbackTimer.Stop(); updateTimer.Stop(); lifetime.Cancel(); updateService.Dispose(); soundboard?.Dispose(); hook?.Dispose(); tray?.Dispose(); trayIcon?.Dispose(); };
         loading = false;
+        startupComplete = true;
         UpdateHistoryState();
-        StatusText.Text = "Prêt · Choisissez un bouton pour le personnaliser.";
         if (!BetaEnvironment.IsEnabled)
         {
             updateTimer.Tick += async (_, _) => await CheckForUpdatesAsync(false);
@@ -146,18 +164,43 @@ public partial class MainWindow : Window
         InputBindings.Add(new System.Windows.Input.KeyBinding(System.Windows.Input.ApplicationCommands.Save, System.Windows.Input.Key.S, System.Windows.Input.ModifierKeys.Control));
         Loaded += async (_, _) =>
         {
-            if (startInBackground) Hide();
+            if (startInBackground && tray != null) Hide();
             Motion.Reveal(WindowContent);
-            boardConnection = new BoardConnectionService(settings.PreferredBoardDeviceId, EnabledSerialDevices(),
-                new Progress<BoardConnectionState>(OnBoardStateChanged), new Progress<BoardInputFrame>(OnBoardInput));
-            try { bundledFirmware = await Task.Run(FirmwareService.ReadBundledManifest); if (boardState != null) ApplyBoardState(boardState); }
-            catch (Exception ex) { bundledFirmwareError = ex.Message; BoardFirmwareStatus.Text = ex.Message; }
+            TryStartOptionalService("Connexion USB", () =>
+                boardConnection = new BoardConnectionService(settings.PreferredBoardDeviceId, EnabledSerialDevices(),
+                    new Progress<BoardConnectionState>(OnBoardStateChanged), new Progress<BoardInputFrame>(OnBoardInput)));
+            try
+            {
+                var manifest = await Task.Run(FirmwareService.ReadBundledManifest);
+                if (lifetime.IsCancellationRequested) return;
+                bundledFirmware = manifest;
+                if (boardState != null) ApplyBoardState(boardState);
+            }
+            catch (Exception ex)
+            {
+                if (lifetime.IsCancellationRequested) return;
+                bundledFirmwareError = ex.Message;
+                BoardFirmwareStatus.Text = ex.Message;
+                FeedbackDiagnostics.RecordEvent("Démarrage", $"Firmware inclus indisponible : {ex.Message}");
+            }
             if (BetaEnvironment.IsEnabled) return;
             try { await Task.Delay(8000, lifetime.Token); await CheckForUpdatesAsync(false); }
             catch (OperationCanceledException) { }
         };
         if (!BetaEnvironment.IsEnabled) _ = Task.Run(UpdateService.CleanOldDownloads);
     }
+    private void TryStartOptionalService(string name, Action start)
+    {
+        try { start(); }
+        catch (Exception ex) { ReportStartupIssue(name, ex); }
+    }
+
+    internal void ReportStartupIssue(string name, Exception error)
+    {
+        FeedbackDiagnostics.RecordEvent("Démarrage", $"{name} : {error.Message}");
+        StatusText.Text = $"{name} indisponible. Les profils restent accessibles.";
+    }
+
     private void BuildGrid()
     {
         for (int i = 0; i < 12; i++)
@@ -658,7 +701,7 @@ public partial class MainWindow : Window
             AddActivity(title, false, $"Bouton {index + 1:00} · Échec de l’action");
             if (displayFeedback && EditorProfile.Id == sourceProfile && executionTickets[index] == ticket)
                 SetFeedback(index, DeckKeyFeedback.Error, "Échec · " + ex.Message);
-            ReportError("Action impossible : " + ex.Message);
+            ReportError($"Action impossible ({action.Kind}) : " + ex.Message);
         }
     }
     private async void FirmwareClick(object sender, RoutedEventArgs e) => await OpenFirmwareAsync();
@@ -747,10 +790,24 @@ public partial class MainWindow : Window
         menu.Items.Add("Ouvrir DeckPilot", null, (_, _) => Dispatcher.Invoke(ShowMain));
         trayProfiles = new Forms.ToolStripMenuItem("Profils"); menu.Items.Add(trayProfiles);
         menu.Items.Add("Quitter", null, (_, _) => Dispatcher.Invoke(() => { quitting = true; Close(); }));
-        trayIcon = BrandAssets.CreateTrayIcon();
-        tray = new Forms.NotifyIcon { Icon = trayIcon, Text = BetaEnvironment.DisplayName, ContextMenuStrip = menu, Visible = true };
-        tray.DoubleClick += (_, _) => Dispatcher.Invoke(ShowMain);
-        RefreshTrayProfiles();
+        try
+        {
+            trayIcon = BrandAssets.CreateTrayIcon();
+            tray = new Forms.NotifyIcon { Icon = trayIcon, Text = BetaEnvironment.DisplayName, ContextMenuStrip = menu };
+            tray.DoubleClick += (_, _) => Dispatcher.Invoke(ShowMain);
+            RefreshTrayProfiles();
+            tray.Visible = true;
+        }
+        catch
+        {
+            tray?.Dispose();
+            trayIcon?.Dispose();
+            menu.Dispose();
+            tray = null;
+            trayIcon = null;
+            trayProfiles = null;
+            throw;
+        }
     }
     private void ShowMain() { Show(); WindowState = WindowState.Normal; Activate(); }
     private void WindowClosing(object? sender, CancelEventArgs e)
@@ -758,7 +815,7 @@ public partial class MainWindow : Window
         if (firmwareOpen) { e.Cancel = true; return; }
         SaveWindowPlacement();
         SaveEditor();
-        if (!quitting)
+        if (!quitting && tray != null)
         {
             // Never leave a hidden calibration consuming the user's keys.
             if (calibrating)
@@ -838,6 +895,8 @@ public partial class MainWindow : Window
     private void ApplyBoardState(BoardConnectionState state)
     {
         if (lifetime.IsCancellationRequested) return;
+        if (boardState?.Kind != state.Kind || boardState?.ConnectedCount != state.ConnectedCount)
+            FeedbackDiagnostics.RecordEvent("Macropad", $"{state.Kind} · {state.ConnectedCount} connecté(s)");
         if (boardState?.ConnectedCount > 0 && state.ConnectedCount == 0) CancelPendingGestures();
         boardState = state;
         bool connected = state.ConnectedCount > 0;

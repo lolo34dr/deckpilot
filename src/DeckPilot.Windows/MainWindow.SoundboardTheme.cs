@@ -311,8 +311,13 @@ public partial class MainWindow
             UpdateNoiseSuppressionStatus();
             SoundboardStartButton.Content = "Arrêter le micro virtuel";
             SoundboardStatus.Text = "Micro virtuel actif automatiquement · Voix et sons envoyés vers VB-CABLE.";
+            FeedbackDiagnostics.RecordEvent("Audio", "Micro virtuel démarré.");
         }
-        catch (Exception ex) { SoundboardStatus.Text = "Micro virtuel en attente · Nouvel essai automatique : " + ex.Message; }
+        catch (Exception ex)
+        {
+            FeedbackDiagnostics.RecordEvent("Audio", $"Échec du démarrage du micro virtuel ({ex.GetType().Name}).");
+            SoundboardStatus.Text = "Micro virtuel en attente · Nouvel essai automatique : " + ex.Message;
+        }
         finally { soundboardAutoStartBusy = false; }
     }
     private async void SoundboardAutoStartChanged(object sender, RoutedEventArgs e)
@@ -325,6 +330,7 @@ public partial class MainWindow
         {
             soundboard?.Stop(); SoundboardStartButton.Content = "Activer le micro virtuel";
             SoundboardStatus.Text = "Micro virtuel arrêté · Démarrage automatique désactivé.";
+            FeedbackDiagnostics.RecordEvent("Audio", "Démarrage automatique du micro virtuel désactivé.");
             UpdateSoundboardMonitorStatus();
             UpdateSoundboardPlaybackButtons();
         }

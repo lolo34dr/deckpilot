@@ -7,6 +7,8 @@ using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.WebUtilities;
 
 const int maxDiagnosticsLength = 8000;
+const int maxScreenshotBytes = 512 * 1024;
+const int maxRequestBytes = 768 * 1024;
 var builder = WebApplication.CreateBuilder(args);
 var webhookSetting = builder.Configuration["DECKPILOT_DISCORD_WEBHOOK"];
 if (!Uri.TryCreate(webhookSetting, UriKind.Absolute, out var webhook)
@@ -29,7 +31,7 @@ var destination = new UriBuilder(webhook)
 }.Uri;
 
 // JSON escapes can use six bytes per UTF-16 code unit.
-builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = 64 * 1024);
+builder.WebHost.ConfigureKestrel(options => options.Limits.MaxRequestBodySize = maxRequestBytes);
 builder.Services.AddSingleton(new HttpClient(new HttpClientHandler { AllowAutoRedirect = false })
 {
     Timeout = TimeSpan.FromSeconds(12)
@@ -55,9 +57,22 @@ builder.Services.AddRateLimiter(options =>
 var app = builder.Build();
 app.UseRateLimiter();
 app.MapGet("/health", () => Results.NoContent());
-app.MapPost("/feedback", async (Feedback feedback, HttpContext context, HttpClient discord,
+app.MapPost("/feedback/{attachment?}", async (string? attachment, Feedback feedback, HttpContext context, HttpClient discord,
     PartitionedRateLimiter<Guid> installations, CancellationToken cancellationToken) =>
 {
+    if (attachment != null && attachment != "screenshot")
+        return Results.NotFound();
+
+    var screenshot = feedback.ScreenshotJpeg;
+    if (attachment == "screenshot"
+        ? screenshot is not { Length: >= 5 and <= maxScreenshotBytes }
+            || !screenshot.AsSpan().StartsWith(new byte[] { 0xff, 0xd8, 0xff })
+            || screenshot[^2] != 0xff || screenshot[^1] != 0xd9
+        : screenshot != null)
+    {
+        return Results.BadRequest();
+    }
+
     var category = feedback.Type switch
     {
         "bug" => "Bug",
@@ -81,6 +96,12 @@ app.MapPost("/feedback", async (Feedback feedback, HttpContext context, HttpClie
     }
 
     var report = string.IsNullOrWhiteSpace(feedback.Diagnostics) ? null : feedback.Diagnostics;
+    var attachments = new List<object>();
+    if (report != null)
+        attachments.Add(new { id = 0, filename = "deckpilot-diagnostic.txt", description = "Rapport de diagnostic DeckPilot" });
+    if (screenshot != null)
+        attachments.Add(new { id = attachments.Count, filename = "deckpilot-capture.jpg", description = "Fenêtre DeckPilot" });
+
     var message = new
     {
         allowed_mentions = new { parse = Array.Empty<string>() },
@@ -99,19 +120,16 @@ app.MapPost("/feedback", async (Feedback feedback, HttpContext context, HttpClie
                 timestamp = DateTimeOffset.UtcNow
             }
         },
-        attachments = report == null ? Array.Empty<object>() : new object[]
-        {
-            new { id = 0, filename = "deckpilot-diagnostic.txt", description = "Rapport de diagnostic DeckPilot" }
-        }
+        attachments
     };
 
-    using HttpContent payload = report == null
+    using HttpContent payload = attachments.Count == 0
         ? JsonContent.Create(message)
-        : CreateMultipart(JsonContent.Create(message), report);
+        : CreateMultipart(JsonContent.Create(message), report, screenshot);
 
     try
     {
-        await payload.LoadIntoBufferAsync(64 * 1024);
+        await payload.LoadIntoBufferAsync(maxRequestBytes);
         using var response = await discord.PostAsync(destination, payload, cancellationToken);
         if (response.IsSuccessStatusCode)
             return Results.NoContent();
@@ -149,12 +167,19 @@ static void SetRetryAfter(HttpResponse response, RateLimitLease lease)
         response.Headers.RetryAfter = Math.Max(1, Math.Ceiling(delay.TotalSeconds)).ToString(CultureInfo.InvariantCulture);
 }
 
-static MultipartFormDataContent CreateMultipart(HttpContent json, string report)
+static MultipartFormDataContent CreateMultipart(HttpContent json, string? report, byte[]? screenshot)
 {
     var form = new MultipartFormDataContent();
     form.Add(json, "payload_json");
-    form.Add(new StringContent(report, Encoding.UTF8, "text/plain"), "files[0]", "deckpilot-diagnostic.txt");
+    if (report != null)
+        form.Add(new StringContent(report, Encoding.UTF8, "text/plain"), "files[0]", "deckpilot-diagnostic.txt");
+    if (screenshot != null)
+    {
+        var image = new ByteArrayContent(screenshot);
+        image.Headers.ContentType = new("image/jpeg");
+        form.Add(image, report == null ? "files[0]" : "files[1]", "deckpilot-capture.jpg");
+    }
     return form;
 }
 
-record Feedback(string? Type, string? Title, string? Description, Guid? InstallationId, string? Diagnostics);
+record Feedback(string? Type, string? Title, string? Description, Guid? InstallationId, string? Diagnostics, byte[]? ScreenshotJpeg = null);

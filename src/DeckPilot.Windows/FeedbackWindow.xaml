@@ -29,7 +29,7 @@
       <TextBlock Foreground="{StaticResource MutedBrush}" FontSize="12" TextWrapping="Wrap" Margin="0,3,0,0">
        <TextBlock.Style>
         <Style TargetType="TextBlock" BasedOn="{StaticResource {x:Type TextBlock}}">
-         <Setter Property="Text" Value="Indiquez les étapes, le résultat obtenu et le résultat attendu."/>
+         <Setter Property="Text" Value="Indiquez les étapes et le résultat obtenu."/>
          <Style.Triggers>
           <DataTrigger Binding="{Binding SelectedIndex, ElementName=FeedbackType}" Value="1">
            <Setter Property="Text" Value="Décrivez la fonctionnalité et ce qu’elle vous permettrait de faire."/>
@@ -40,6 +40,30 @@
       </TextBlock>
       <TextBox x:Name="FeedbackDescription" MaxLength="1700" Height="120"
                AcceptsReturn="True" TextWrapping="Wrap" VerticalScrollBarVisibility="Auto"/>
+      <StackPanel>
+       <StackPanel.Style>
+        <Style TargetType="StackPanel">
+         <Setter Property="Visibility" Value="Collapsed"/>
+         <Style.Triggers>
+          <DataTrigger Binding="{Binding SelectedIndex, ElementName=FeedbackType}" Value="0">
+           <Setter Property="Visibility" Value="Visible"/>
+          </DataTrigger>
+         </Style.Triggers>
+        </Style>
+       </StackPanel.Style>
+       <Label Content="Résultat attendu (facultatif)" Target="{Binding ElementName=ExpectedResult}"
+              Foreground="#E7EDF1" Padding="0"/>
+       <TextBox x:Name="ExpectedResult" MaxLength="300" Height="56" TextWrapping="Wrap"
+                AcceptsReturn="True" VerticalScrollBarVisibility="Auto"/>
+       <Label Content="Fréquence (facultatif)" Target="{Binding ElementName=ReproductionFrequency}"
+              Foreground="#E7EDF1" Padding="0"/>
+       <ComboBox x:Name="ReproductionFrequency" SelectedIndex="0">
+        <ComboBoxItem Content="Non précisée"/>
+        <ComboBoxItem Content="Une seule fois"/>
+        <ComboBoxItem Content="Parfois"/>
+        <ComboBoxItem Content="À chaque essai"/>
+       </ComboBox>
+      </StackPanel>
       <Border Background="{DynamicResource CardBrush}" BorderBrush="{StaticResource LineBrush}"
               BorderThickness="1" CornerRadius="7" Padding="10">
        <StackPanel>
@@ -54,6 +78,21 @@
         </StackPanel>
        </StackPanel>
       </Border>
+      <Border Background="{DynamicResource CardBrush}" BorderBrush="{StaticResource LineBrush}"
+              BorderThickness="1" CornerRadius="7" Padding="10" Margin="0,8,0,0">
+       <StackPanel>
+        <WrapPanel>
+         <Button Content="Capturer la fenêtre DeckPilot" Click="CaptureScreenshot" Margin="0,0,8,0"/>
+         <Button x:Name="RemoveScreenshotButton" Content="Retirer la capture" Click="RemoveScreenshot"
+                 Visibility="Collapsed"/>
+        </WrapPanel>
+        <Image x:Name="ScreenshotPreview" MaxHeight="240" Stretch="Uniform" Margin="0,8,0,0"
+               Visibility="Collapsed" AutomationProperties.Name="Aperçu de la capture DeckPilot"/>
+        <TextBlock x:Name="ScreenshotStatus" Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap"
+                   Margin="0,6,0,0" AutomationProperties.LiveSetting="Polite"
+                   Text="La capture est facultative. Vérifiez son contenu avant l’envoi."/>
+       </StackPanel>
+      </Border>
       <TextBlock Foreground="{StaticResource MutedBrush}" TextWrapping="Wrap" Margin="0,12,0,0" FontSize="12">
        <Run Text="Identifiant d’installation : "/><Run x:Name="InstallationLabel"/>
       </TextBlock>
@@ -65,6 +104,7 @@
    <TextBlock x:Name="StatusText" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite" Margin="0,0,0,6"/>
    <ProgressBar x:Name="SendProgress" Height="3" IsIndeterminate="True" Visibility="Collapsed" Margin="0,0,0,8"/>
    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+    <Button Content="Copier le texte" Click="CopyFeedback" Margin="0,0,8,0"/>
     <Button x:Name="CloseButton" Content="Fermer" IsCancel="True" Margin="0,0,8,0"/>
     <Button x:Name="SendButton" Content="Envoyer sur Discord" Click="SendClick"
             Style="{StaticResource PrimaryButton}" Margin="0"/>

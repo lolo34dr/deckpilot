@@ -2,7 +2,9 @@
 
 Le formulaire **Faire un retour** envoie le type, le titre, la description et un identifiant aléatoire enregistré dans `%LOCALAPPDATA%\DeckPilot\installation-id.txt`. Il reste identique entre les redémarrages et les mises à jour pour le même profil Windows. La version stable et la bêta partagent cet identifiant.
 
-Le rapport facultatif joint à Discord contient la version de DeckPilot, la version de Windows, les erreurs récemment affichées et, s’ils existent, des extraits des journaux de démarrage et de téléversement du firmware. Le formulaire permet de relire et modifier ce rapport avant de l’envoyer. Le relais confirme la réception après la réponse de Discord.
+Pour un bug, le formulaire accepte un résultat attendu et une fréquence. Le bouton **Copier le texte** permet de conserver la description et le diagnostic sélectionné dans le presse-papiers.
+
+Le diagnostic facultatif contient les versions de DeckPilot, de Windows et de .NET, l’état des macropads et de l’audio, jusqu’à vingt événements récents de la session et des extraits des journaux de démarrage et de firmware lorsqu’ils existent. L’utilisateur peut relire et modifier le rapport avant l’envoi. La capture de la fenêtre principale peut être prévisualisée puis jointe comme JPEG séparé. Le relais confirme la réception après la réponse de Discord.
 
 1. Créez un webhook dans le salon Discord qui recevra les retours.
 2. Sur la machine qui exécute le relais, définissez la variable d’environnement `DECKPILOT_DISCORD_WEBHOOK` avec l’URL complète du webhook. Gardez cette valeur côté serveur.

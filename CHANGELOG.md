@@ -4,6 +4,18 @@ Version history, with one section per release. Each section contains only the no
 
 The English source for an upcoming release is maintained in [`.github/release-notes.md`](.github/release-notes.md). Published release pages and downloads are available from [GitHub Releases](https://github.com/lolo34dr/deckpilot/releases).
 
+## [2.4.13](https://github.com/lolo34dr/deckpilot/releases/tag/v2.4.13)
+
+DeckPilot 2.4.13 améliore le démarrage, la migration des profils, les retours et la surveillance du relais Discord.
+
+- L’éditeur de profils reste accessible si un service optionnel comme le raccourci clavier, l’icône de notification ou la connexion USB ne démarre pas. Les événements de démarrage, d’appareil et d’action sont consignés dans le diagnostic.
+- Les profils ont une version de schéma. L’ancienne configuration est sauvegardée avant migration et une version plus ancienne de DeckPilot ne peut pas écraser un profil plus récent.
+- Un signalement de bug peut préciser le résultat attendu et la fréquence. Une capture facultative de la fenêtre principale peut être prévisualisée avant l’envoi.
+- Le diagnostic comprend l’état de l’application et du runtime. Les adresses de webhook Discord sont masquées dans les extraits de journaux.
+- Le relais valide les captures, journalise les échecs d’envoi et vérifie la disponibilité du webhook sans publier de message. GitHub Actions surveille les points de contrôle du relais.
+
+Aucun flash du firmware n’est nécessaire.
+
 ## [2.4.12](https://github.com/lolo34dr/deckpilot/releases/tag/v2.4.12)
 
 DeckPilot 2.4.12 adds a direct form for bug reports and feature requests.
