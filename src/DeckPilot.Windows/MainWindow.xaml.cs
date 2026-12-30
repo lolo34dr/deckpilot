@@ -19,6 +19,11 @@ using Forms = System.Windows.Forms;
 namespace DeckPilot.Windows;
 public partial class MainWindow : Window
 {
+    private void OpenFeedbackClick(object sender, RoutedEventArgs e)
+    {
+        new FeedbackWindow { Owner = this }.ShowDialog();
+    }
+
     private static readonly string ConfigPath = BetaEnvironment.SettingsPath;
     private readonly SettingsStore store = new(ConfigPath);
     private Settings settings = new();
@@ -766,6 +771,7 @@ public partial class MainWindow : Window
     }
     private void ReportError(string message)
     {
+        FeedbackDiagnostics.RecordError(message);
         StatusText.Text = message;
         if (!IsVisible && tray != null) { tray.BalloonTipTitle = "DeckPilot"; tray.BalloonTipText = message; tray.ShowBalloonTip(4000); }
     }

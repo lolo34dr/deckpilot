@@ -103,6 +103,7 @@ public partial class App : Application
             Shutdown();
             return;
         }
+        _ = FeedbackDiagnostics.GetInstallationId();
         SplashWindow? splash = null;
         if (!e.Args.Contains("--background"))
         {

@@ -1,7 +1,8 @@
-DeckPilot 2.4.11 restores free F13–F24 keys while a macropad uses DeckPilot mode.
+DeckPilot 2.4.12 adds a built-in bug and feature feedback form that reports to the DeckPilot Discord channel.
 
-- A free key now sends its original F13–F24 press and release to Windows. This applies to all twelve keys and to either connected macropad.
-- Releasing a key, disconnecting a board, changing its profile or leaving DeckPilot mode releases the corresponding Windows key. Two boards holding the same F-key no longer release each other's press.
-- The app and user guides now explain how free keys behave in DeckPilot mode.
+- Choose **Report a bug** or **Suggest a feature** and send the report from DeckPilot.
+- Every Windows profile gets a stable random installation ID. Discord reports include it so repeated submissions from the same installation can be recognized.
+- Optionally preview and edit a diagnostic report containing the app and Windows versions, recent DeckPilot errors, and available startup or firmware log excerpts before attaching it.
+- A secure feedback relay validates submissions, limits repeated reports by installation and IP address, and forwards reports to Discord without exposing the webhook in DeckPilot.
 
-Windows receives these keys as software input. Applications that accept only direct hardware input may still require keyboard mode. No firmware flash is needed.
+No firmware update or flash is needed.

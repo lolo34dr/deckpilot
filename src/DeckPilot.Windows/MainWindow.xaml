@@ -54,6 +54,8 @@
      <TextBlock x:Name="VersionLabel" Foreground="#D9CFF6" FontSize="12" Margin="10,0,0,0" VerticalAlignment="Center"/>
     </StackPanel>
     <WrapPanel DockPanel.Dock="Right" VerticalAlignment="Center">
+     <Button Content="Faire un retour…" Click="OpenFeedbackClick" MinHeight="42" Margin="0,0,8,0"
+             ToolTip="Signaler un bug ou proposer une fonctionnalité"/>
      <Button Content="Nouveautés" Click="OpenReleaseNotesClick" MinHeight="42" Margin="0,0,8,0"/>
 
      <Button Content="Bibliothèque" Click="FocusActionSearchClick" MinHeight="42" Margin="0"

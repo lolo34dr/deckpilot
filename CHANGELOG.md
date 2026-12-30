@@ -4,6 +4,17 @@ Version history, with one section per release. Each section contains only the no
 
 The English source for an upcoming release is maintained in [`.github/release-notes.md`](.github/release-notes.md). Published release pages and downloads are available from [GitHub Releases](https://github.com/lolo34dr/deckpilot/releases).
 
+## [2.4.12](https://github.com/lolo34dr/deckpilot/releases/tag/v2.4.12)
+
+DeckPilot 2.4.12 adds a direct form for bug reports and feature requests.
+
+- Send a report to the DeckPilot Discord channel from the main window.
+- Each Windows profile receives a stable random installation ID to recognize repeated reports.
+- Review and edit an optional diagnostic attachment with app and Windows versions, recent errors and available startup or firmware logs.
+- The feedback relay keeps the Discord webhook out of DeckPilot, validates submissions and limits repeat reports per installation and IP address.
+
+No firmware update or flash is needed.
+
 ## [2.4.11](https://github.com/lolo34dr/deckpilot/releases/tag/v2.4.11)
 
 DeckPilot 2.4.11 restores free F13–F24 keys in DeckPilot mode.

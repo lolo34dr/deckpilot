@@ -1,8 +1,10 @@
-Touches libres F13 à F24
-• En mode DeckPilot, les douze touches libres transmettent désormais leur appui et leur relâchement à Windows.
-• Cela fonctionne avec chacun des deux macropads. Si les deux maintiennent la même touche, elle reste enfoncée jusqu’au relâchement des deux appareils.
-• La touche est aussi relâchée lors d’une déconnexion, d’un changement de profil ou de mode.
+Retours et rapports de diagnostic
 
-Windows reçoit ces touches comme des événements logiciels. Un jeu qui exige une entrée matérielle directe peut nécessiter le mode clavier. Aucun flash du firmware n’est nécessaire.
+• Signalez un bug ou proposez une fonctionnalité directement depuis DeckPilot.
+• Chaque profil Windows possède un identifiant aléatoire stable, joint aux retours pour repérer les envois répétés.
+• Vous pouvez relire et modifier un rapport de diagnostic facultatif avant l’envoi. Il contient les versions de DeckPilot et de Windows, les erreurs récentes ainsi que les extraits de journaux disponibles.
+• Le relais protège le webhook Discord, limite les envois répétés et confirme la réception du retour.
+
+Aucun flash du firmware n’est nécessaire.
 
 Vous pouvez relire ces notes avec le bouton Nouveautés.

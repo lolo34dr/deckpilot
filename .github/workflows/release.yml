@@ -28,6 +28,8 @@ jobs:
         run: |
           $source = Get-Content -LiteralPath ./src/DeckPilot.Windows/Install-VBCABLE.ps1 -Raw
           [void][System.Management.Automation.ScriptBlock]::Create($source)
+      - name: Parse the feedback Worker module
+        run: node --check tools/feedback-worker/worker.mjs
       - name: Verify the official signed VB-CABLE installer when its site is reachable
         shell: pwsh
         run: ./src/DeckPilot.Windows/Install-VBCABLE.ps1 -ValidateOnly
